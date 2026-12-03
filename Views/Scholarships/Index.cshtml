@@ -1,53 +1,69 @@
 @model IEnumerable<ISKOTrack.Models.Scholarship>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Scholarships";
+    var isAdmin = User.IsInRole("Admin");
 }
 
-<h1>Index</h1>
+<h1>Scholarships</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@if (isAdmin)
+{
+    <p>
+        <a asp-controller="Scholarships"
+           asp-action="Create"
+           class="btn btn-primary">
+            Create New Scholarship
+        </a>
+    </p>
+}
+
 <table class="table">
     <thead>
         <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Title)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Provider)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Deadline)
-            </th>
-            <th></th>
+            <th>Title</th>
+            <th>Provider</th>
+            <th>Description</th>
+            <th>Deadline</th>
+            <th>Actions</th>
         </tr>
     </thead>
+
     <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.Title)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Provider)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Deadline)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.ScholarshipId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.ScholarshipId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.ScholarshipId">Delete</a>
-            </td>
-        </tr>
-}
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Title</td>
+                <td>@item.Provider</td>
+                <td>@item.Description</td>
+                <td>@item.Deadline.ToShortDateString()</td>
+                <td>
+                    <a asp-controller="Scholarships"
+                       asp-action="Details"
+                       asp-route-id="@item.ScholarshipId">
+                        Details
+                    </a>
+
+                    @if (isAdmin)
+                    {
+                        <span> | </span>
+
+                        <a asp-controller="Scholarships"
+                           asp-action="Edit"
+                           asp-route-id="@item.ScholarshipId">
+                            Edit
+                        </a>
+
+                        <span> | </span>
+
+                        <a asp-controller="Scholarships"
+                           asp-action="Delete"
+                           asp-route-id="@item.ScholarshipId">
+                            Delete
+                        </a>
+                    }
+                </td>
+            </tr>
+        }
     </tbody>
 </table>
