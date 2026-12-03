@@ -1,7 +1,7 @@
-using System.Linq;
 using System.Threading.Tasks;
 using ISKOTrack.Data;
 using ISKOTrack.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,12 +40,14 @@ namespace ISKOTrack.Controllers
         }
 
         // GET: Scholarships/Create
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             return View();
         }
 
         // POST: Scholarships/Create
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -63,6 +65,7 @@ namespace ISKOTrack.Controllers
         }
 
         // GET: Scholarships/Edit/5
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -80,6 +83,7 @@ namespace ISKOTrack.Controllers
         }
 
         // POST: Scholarships/Edit/5
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -116,6 +120,7 @@ namespace ISKOTrack.Controllers
         }
 
         // GET: Scholarships/Delete/5
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -133,6 +138,7 @@ namespace ISKOTrack.Controllers
         }
 
         // POST: Scholarships/Delete/5
+        [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int? id)
