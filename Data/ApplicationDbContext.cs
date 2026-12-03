@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using ISKOTrack.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Data
@@ -9,5 +10,7 @@ namespace ISKOTrack.Data
             : base(options)
         {
         }
+
+        public DbSet<Scholarship> Scholarships { get; set; } = null!;
     }
 }
