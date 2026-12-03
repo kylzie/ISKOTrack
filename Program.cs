@@ -1,3 +1,4 @@
+using ISKOTrack.Models;
 using ISKOTrack.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+builder.Services. AddDefaultIdentity<ApplicationUser>(options =>
 {
     options.SignIn.RequireConfirmedAccount = true;
 })
@@ -32,7 +33,7 @@ if (app.Environment.IsDevelopment())
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider
-        .GetRequiredService<UserManager<IdentityUser>>();
+        .GetRequiredService<UserManager<ApplicationUser>>();
 
     foreach (var roleName in new[] { "Admin", "Student" })
     {
