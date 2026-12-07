@@ -1,0 +1,59 @@
+@using System.Linq
+@model IEnumerable<ISKOTrack.Models.StudentProfile>
+
+@{
+    ViewData["Title"] = "My Student Profile";
+}
+
+<h1>My Student Profile</h1>
+
+@if (!Model.Any())
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">
+            Create Profile
+        </a>
+    </p>
+}
+else
+{
+    <p class="text-success">
+        Your student profile has been saved.
+    </p>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Student Number</th>
+            <th>Campus</th>
+            <th>College</th>
+            <th>Program</th>
+            <th>Year Level</th>
+            <th>GWA</th>
+            <th>Income Bracket</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var profile in Model)
+        {
+            <tr>
+                <td>@profile.StudentNumber</td>
+                <td>@profile.Campus</td>
+                <td>@profile.College</td>
+                <td>@profile.Program</td>
+                <td>@profile.YearLevel</td>
+                <td>@profile.Gwa</td>
+                <td>@profile.IncomeBracket</td>
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@profile.StudentProfileId">
+                        Edit
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
