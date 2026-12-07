@@ -1,0 +1,95 @@
+@model ISKOTrack.Models.EligibilityCriterion
+
+@{
+    ViewData["Title"] = "Add Eligibility Criterion";
+    var scholarshipTitle =
+        ViewData["ScholarshipTitle"]?.ToString()
+        ?? "Scholarship";
+}
+
+<h1>Add Eligibility Criterion</h1>
+
+<h4>@scholarshipTitle</h4>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create"
+              asp-route-scholarshipId="@Model.ScholarshipId"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Field"
+                       class="control-label"></label>
+
+                <select asp-for="Field"
+                        class="form-control">
+                    <option value="">-- Select Field --</option>
+                    <option value="Gwa">GWA</option>
+                    <option value="College">College</option>
+                    <option value="YearLevel">Year Level</option>
+                    <option value="IncomeBracket">
+                        Income Bracket
+                    </option>
+                </select>
+
+                <span asp-validation-for="Field"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Operator"
+                       class="control-label"></label>
+
+                <select asp-for="Operator"
+                        class="form-control">
+                    <option value="">-- Select Operator --</option>
+                    <option value="<=">&lt;=</option>
+                    <option value=">=">&gt;=</option>
+                    <option value="=">=</option>
+                </select>
+
+                <span asp-validation-for="Operator"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="RequiredValue"
+                       class="control-label"></label>
+
+                <input asp-for="RequiredValue"
+                       class="form-control"
+                       placeholder="Example: 2.50, 3, CBA" />
+
+                <span asp-validation-for="RequiredValue"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsStrict"
+                       class="form-check-input" />
+
+                <label asp-for="IsStrict"
+                       class="form-check-label"></label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Save
+            </button>
+
+            <a asp-action="Index"
+               asp-route-scholarshipId="@Model.ScholarshipId"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

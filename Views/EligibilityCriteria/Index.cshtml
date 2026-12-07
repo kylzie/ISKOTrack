@@ -1,0 +1,94 @@
+@model IEnumerable<ISKOTrack.Models.EligibilityCriterion>
+
+@{
+    ViewData["Title"] = "Eligibility Criteria";
+
+    var scholarshipId =
+        Convert.ToInt32(ViewData["ScholarshipId"]);
+
+    var scholarshipTitle =
+        ViewData["ScholarshipTitle"]?.ToString()
+        ?? "Scholarship";
+
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<h1>Eligibility Criteria</h1>
+
+<h4>@scholarshipTitle</h4>
+<hr />
+
+@if (isAdmin)
+{
+    <p>
+        <a asp-action="Create"
+           asp-route-scholarshipId="@scholarshipId"
+           class="btn btn-primary">
+            Add Eligibility Criterion
+        </a>
+    </p>
+}
+
+@if (!Model.Any())
+{
+    <p>No eligibility criteria have been added.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Field</th>
+                <th>Operator</th>
+                <th>Required Value</th>
+                <th>Required</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var criterion in Model)
+            {
+                <tr>
+                    <td>@criterion.Field</td>
+                    <td>@criterion.Operator</td>
+                    <td>@criterion.RequiredValue</td>
+                    <td>
+                        @(criterion.IsStrict ? "Yes" : "No")
+                    </td>
+                    <td>
+                        <a asp-action="Details"
+                           asp-route-id="@criterion.EligibilityCriteriaId">
+                            Details
+                        </a>
+
+                        @if (isAdmin)
+                        {
+                            <span> | </span>
+
+                            <a asp-action="Edit"
+                               asp-route-id="@criterion.EligibilityCriteriaId"
+                               asp-route-scholarshipId="@scholarshipId">
+                                Edit
+                            </a>
+
+                            <span> | </span>
+
+                            <a asp-action="Delete"
+                               asp-route-id="@criterion.EligibilityCriteriaId"
+                               asp-route-scholarshipId="@scholarshipId">
+                                Delete
+                            </a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-controller="Scholarships"
+   asp-action="Details"
+   asp-route-id="@scholarshipId">
+    Back to Scholarship
+</a>
