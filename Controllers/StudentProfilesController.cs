@@ -30,7 +30,6 @@ namespace ISKOTrack.Controllers
                     "The current user could not be found.");
         }
 
-        // GET: StudentProfiles
         public async Task<IActionResult> Index()
         {
             var userId = CurrentUserId();
@@ -42,7 +41,6 @@ namespace ISKOTrack.Controllers
             return View(profiles);
         }
 
-        // GET: StudentProfiles/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -65,7 +63,6 @@ namespace ISKOTrack.Controllers
             return View(profile);
         }
 
-        // GET: StudentProfiles/Create
         public async Task<IActionResult> Create()
         {
             var userId = CurrentUserId();
@@ -81,18 +78,22 @@ namespace ISKOTrack.Controllers
             return View();
         }
 
-        // POST: StudentProfiles/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             [Bind(
-                "StudentProfileId,StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket")]
+                "StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket")]
             StudentProfile profile)
         {
             var userId = CurrentUserId();
 
-            // Automatic UserId from the logged-in student
             profile.UserId = userId;
+
+            profile.StudentNumber =
+                profile.StudentNumber?.Trim().ToUpperInvariant()
+                ?? string.Empty;
+
+            ModelState.Remove(nameof(StudentProfile.UserId));
 
             var existingProfile = await _context.StudentProfiles
                 .FirstOrDefaultAsync(item => item.UserId == userId);
@@ -102,15 +103,15 @@ namespace ISKOTrack.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var duplicateStudentNumber = await _context.StudentProfiles
-                .AnyAsync(item =>
+            var duplicateStudentNumber =
+                await _context.StudentProfiles.AnyAsync(item =>
                     item.StudentNumber == profile.StudentNumber);
 
             if (duplicateStudentNumber)
             {
                 ModelState.AddModelError(
                     "StudentNumber",
-                    "This student number is already registered.");
+                    "This PUP student number is already registered.");
             }
 
             if (!ModelState.IsValid)
@@ -121,10 +122,14 @@ namespace ISKOTrack.Controllers
             _context.StudentProfiles.Add(profile);
             await _context.SaveChangesAsync();
 
+            profile.MemberId =
+                $"STU-{System.DateTime.UtcNow:yyyy}-{profile.StudentProfileId:D6}";
+
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: StudentProfiles/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -147,7 +152,6 @@ namespace ISKOTrack.Controllers
             return View(profile);
         }
 
-        // POST: StudentProfiles/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -163,8 +167,12 @@ namespace ISKOTrack.Controllers
 
             var userId = CurrentUserId();
 
-            // Automatic UserId from the logged-in student
             profile.UserId = userId;
+            profile.StudentNumber =
+                profile.StudentNumber?.Trim().ToUpperInvariant()
+                ?? string.Empty;
+
+            ModelState.Remove(nameof(StudentProfile.UserId));
 
             var existingProfile = await _context.StudentProfiles
                 .FirstOrDefaultAsync(item =>
@@ -176,8 +184,8 @@ namespace ISKOTrack.Controllers
                 return NotFound();
             }
 
-            var duplicateStudentNumber = await _context.StudentProfiles
-                .AnyAsync(item =>
+            var duplicateStudentNumber =
+                await _context.StudentProfiles.AnyAsync(item =>
                     item.StudentNumber == profile.StudentNumber &&
                     item.StudentProfileId != id);
 
@@ -185,7 +193,7 @@ namespace ISKOTrack.Controllers
             {
                 ModelState.AddModelError(
                     "StudentNumber",
-                    "This student number is already registered.");
+                    "This PUP student number is already registered.");
             }
 
             if (!ModelState.IsValid)
@@ -206,7 +214,6 @@ namespace ISKOTrack.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: StudentProfiles/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -229,7 +236,6 @@ namespace ISKOTrack.Controllers
             return View(profile);
         }
 
-        // POST: StudentProfiles/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
