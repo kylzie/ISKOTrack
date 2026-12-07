@@ -1,0 +1,67 @@
+@model IEnumerable<ISKOTrack.Models.ScholarshipApplication>
+
+@{
+    ViewData["Title"] = "Applications";
+}
+
+<h1>Scholarship Applications</h1>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (!Model.Any())
+{
+    <p>No applications found.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Student Name</th>
+                <th>Student Number</th>
+                <th>Scholarship</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>
+                        @(item.StudentProfile?.User?.FullName
+                                        ?? "Name not provided")
+            </td>
+
+                    <td>
+                        @item.StudentProfile?.StudentNumber
+                    </td>
+
+                    <td>
+                        @item.Scholarship?.Title
+                    </td>
+
+                    <td>
+                        @item.Status
+                    </td>
+
+                    <td>
+                        @item.SubmittedAtUtc.ToLocalTime()
+                    </td>
+
+                    <td>
+                        <a asp-action="Details"
+                           asp-route-id="@item.ApplicationId">
+                            Details
+                        </a>
+                    </td>
+                </tr>
+                }
+        </tbody>
+    </table>
+}

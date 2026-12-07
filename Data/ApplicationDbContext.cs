@@ -17,6 +17,12 @@ namespace ISKOTrack.Data
 
         public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
 
+        public DbSet<ScholarshipApplication> Applications { get; set; } = null!;
+
+        public DbSet<ApplicationStatusHistory>
+            ApplicationStatusHistory
+        { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -39,6 +45,38 @@ namespace ISKOTrack.Data
                 .HasForeignKey<StudentProfile>(
                     profile => profile.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ScholarshipApplication>()
+                .HasIndex(application => new
+                {
+                    application.StudentProfileId,
+                    application.ScholarshipId
+                })
+                .IsUnique();
+
+            builder.Entity<ScholarshipApplication>()
+                .HasOne(application => application.StudentProfile)
+                .WithMany()
+                .HasForeignKey(application => application.StudentProfileId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ScholarshipApplication>()
+                .HasOne(application => application.Scholarship)
+                .WithMany()
+                .HasForeignKey(application => application.ScholarshipId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ApplicationStatusHistory>()
+                .HasOne(history => history.Application)
+                .WithMany(application => application.StatusHistory)
+                .HasForeignKey(history => history.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ApplicationStatusHistory>()
+                .HasOne(history => history.ChangedByUser)
+                .WithMany()
+                .HasForeignKey(history => history.ChangedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
