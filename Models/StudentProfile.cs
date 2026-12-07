@@ -22,8 +22,15 @@ public class StudentProfile
 
     [Required]
     [StringLength(20)]
-    [Display(Name = "Student Number")]
+    [Display(Name = "PUP Student Number")]
+    [RegularExpression(
+        @"^\d{4}-\d{5}-[A-Za-z]{2}-\d$",
+        ErrorMessage = "Use format 2025-04611-MN-0.")]
     public string StudentNumber { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    [Display(Name = "Member ID")]
+    public string? MemberId { get; set; }
 
     [Required]
     [StringLength(100)]
