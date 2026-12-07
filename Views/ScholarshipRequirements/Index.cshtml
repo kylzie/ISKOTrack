@@ -1,0 +1,71 @@
+@model IEnumerable<ISKOTrack.Models.ScholarshipRequirement>
+
+@{
+    var scholarship = (ISKOTrack.Models.Scholarship)ViewBag.Scholarship;
+    var isAdmin = User.IsInRole("Admin");
+    ViewData["Title"] = "Scholarship Requirements";
+}
+
+<h1>Requirements for @scholarship.Title</h1>
+
+@if (isAdmin)
+{
+    <a asp-action="Create"
+       asp-route-scholarshipId="@scholarship.ScholarshipId"
+       class="btn btn-primary mb-3">
+        Add Requirement
+    </a>
+}
+
+@if (!Model.Any())
+{
+    <p>No requirements listed.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var item in Model)
+        {
+            <li class="list-group-item">
+                <strong>@item.Name</strong>
+
+                @if (item.IsRequired)
+                {
+                    <span class="text-danger">Required</span>
+                }
+                else
+                {
+                    <span class="text-muted">Optional</span>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(item.AllowedFileTypes))
+                {
+                    <br />
+                    <small>Allowed files: @item.AllowedFileTypes</small>
+                }
+
+                @if (isAdmin)
+                {
+                    <br />
+                    <a asp-action="Edit"
+                       asp-route-id="@item.RequirementId">
+                        Edit
+                    </a>
+                    <span> | </span>
+                    <a asp-action="Delete"
+                       asp-route-id="@item.RequirementId">
+                        Delete
+                    </a>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<br />
+
+<a asp-controller="Scholarships"
+   asp-action="Details"
+   asp-route-id="@scholarship.ScholarshipId">
+    Back to Scholarship
+</a>

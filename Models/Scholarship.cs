@@ -16,4 +16,7 @@ public class Scholarship
 
     [DataType(DataType.Date)]
     public DateTime Deadline { get; set; }
+
+    public ICollection<ScholarshipRequirement> Requirements { get; set; }
+        = new List<ScholarshipRequirement>();
 }
