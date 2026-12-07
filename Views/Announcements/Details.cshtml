@@ -1,0 +1,29 @@
+@model ISKOTrack.Models.Announcement
+
+@{
+    ViewData["Title"] = "Announcement Details";
+}
+
+<h1>Announcement Details</h1>
+
+<h3>@Model.Title</h3>
+
+<p>@Model.Body</p>
+
+<hr />
+
+<p>
+    <strong>Posted:</strong>
+    @Model.PostedAtUtc.ToLocalTime()
+</p>
+
+<p>
+    <strong>Posted by:</strong>
+    @(Model.PostedByUser?.FullName
+        ?? Model.PostedByUser?.Email
+        ?? "Admin")
+</p>
+
+<a asp-action="Index" class="btn btn-secondary">
+    Back to Announcements
+</a>

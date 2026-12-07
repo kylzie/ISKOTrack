@@ -1,0 +1,64 @@
+@model IEnumerable<ISKOTrack.Models.Announcement>
+
+@{
+    ViewData["Title"] = "Announcements";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<h1>Announcements</h1>
+
+@if (isAdmin)
+{
+    <a asp-action="Create" class="btn btn-primary mb-3">
+        Create Announcement
+    </a>
+}
+
+@if (!Model.Any())
+{
+    <p>No announcements available.</p>
+}
+else
+{
+    foreach (var item in Model)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h4>@item.Title</h4>
+
+                <p>@item.Body</p>
+
+                <small class="text-muted">
+                    Posted @item.PostedAtUtc.ToLocalTime()
+                    by @(item.PostedByUser?.FullName
+                                ?? item.PostedByUser?.Email
+                                ?? "Admin")
+        </small>
+
+                <br />
+
+                <a asp-action="Details"
+                   asp-route-id="@item.AnnouncementId">
+                    Details
+                </a>
+
+        @if (isAdmin)
+                {
+                    <span> | </span>
+
+                    <a asp-action="Edit"
+                       asp-route-id="@item.AnnouncementId">
+                        Edit
+                    </a>
+
+                    <span> | </span>
+
+                    <a asp-action="Delete"
+                       asp-route-id="@item.AnnouncementId">
+                        Delete
+                    </a>
+                }
+            </div>
+        </div>
+    }
+}
