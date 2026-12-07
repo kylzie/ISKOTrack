@@ -4,13 +4,79 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Data
 {
-    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    public class ApplicationDbContext
+        : IdentityDbContext<ApplicationUser>
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        public ApplicationDbContext(
+            DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
 
         public DbSet<Scholarship> Scholarships { get; set; } = null!;
+
+        public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
+
+        public DbSet<ScholarshipApplication> Applications { get; set; } = null!;
+
+        public DbSet<ApplicationStatusHistory>
+            ApplicationStatusHistory
+        { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<StudentProfile>()
+                .HasIndex(profile => profile.UserId)
+                .IsUnique();
+
+            builder.Entity<StudentProfile>()
+                .HasIndex(profile => profile.StudentNumber)
+                .IsUnique();
+
+            builder.Entity<StudentProfile>()
+                .Property(profile => profile.Gwa)
+                .HasPrecision(3, 2);
+
+            builder.Entity<StudentProfile>()
+                .HasOne(profile => profile.User)
+                .WithOne()
+                .HasForeignKey<StudentProfile>(
+                    profile => profile.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ScholarshipApplication>()
+                .HasIndex(application => new
+                {
+                    application.StudentProfileId,
+                    application.ScholarshipId
+                })
+                .IsUnique();
+
+            builder.Entity<ScholarshipApplication>()
+                .HasOne(application => application.StudentProfile)
+                .WithMany()
+                .HasForeignKey(application => application.StudentProfileId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ScholarshipApplication>()
+                .HasOne(application => application.Scholarship)
+                .WithMany()
+                .HasForeignKey(application => application.ScholarshipId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ApplicationStatusHistory>()
+                .HasOne(history => history.Application)
+                .WithMany(application => application.StatusHistory)
+                .HasForeignKey(history => history.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ApplicationStatusHistory>()
+                .HasOne(history => history.ChangedByUser)
+                .WithMany()
+                .HasForeignKey(history => history.ChangedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 }
