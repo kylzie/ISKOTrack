@@ -170,6 +170,42 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.EligibilityCriterion", b =>
+                {
+                    b.Property<int>("EligibilityCriteriaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EligibilityCriteriaId"));
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsStrict")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("RequiredValue")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ScholarshipId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EligibilityCriteriaId");
+
+                    b.HasIndex("ScholarshipId");
+
+                    b.ToTable("EligibilityCriteria");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
                 {
                     b.Property<int>("ScholarshipId")
@@ -494,6 +530,17 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("ChangedByUser");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.EligibilityCriterion", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
+                        .WithMany("EligibilityCriteria")
+                        .HasForeignKey("ScholarshipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Scholarship");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>
                 {
                     b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
@@ -588,6 +635,8 @@ namespace ISKOTrack.Data.Migrations
 
             modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
                 {
+                    b.Navigation("EligibilityCriteria");
+
                     b.Navigation("Requirements");
                 });
 

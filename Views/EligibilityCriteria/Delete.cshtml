@@ -1,0 +1,53 @@
+@model ISKOTrack.Models.EligibilityCriterion
+
+@{
+    ViewData["Title"] = "Delete Eligibility Criterion";
+}
+
+<h1>Delete Eligibility Criterion</h1>
+
+<h3>Are you sure you want to delete this criterion?</h3>
+
+<hr />
+
+<dl class="row">
+    <dt class="col-sm-3">Scholarship</dt>
+    <dd class="col-sm-9">
+        @Model.Scholarship?.Title
+    </dd>
+
+    <dt class="col-sm-3">Field</dt>
+    <dd class="col-sm-9">
+        @Model.Field
+    </dd>
+
+    <dt class="col-sm-3">Operator</dt>
+    <dd class="col-sm-9">
+        @Model.Operator
+    </dd>
+
+    <dt class="col-sm-3">Required Value</dt>
+    <dd class="col-sm-9">
+        @Model.RequiredValue
+    </dd>
+</dl>
+
+<form asp-action="Delete"
+      asp-route-id="@Model.EligibilityCriteriaId"
+      asp-route-scholarshipId="@Model.ScholarshipId"
+      method="post">
+
+    <input type="hidden"
+           asp-for="EligibilityCriteriaId" />
+
+    <button type="submit"
+            class="btn btn-danger">
+        Delete
+    </button>
+
+    <a asp-action="Index"
+       asp-route-scholarshipId="@Model.ScholarshipId"
+       class="btn btn-secondary">
+        Cancel
+    </a>
+</form>
