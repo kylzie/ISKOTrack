@@ -44,6 +44,15 @@
 </div>
 
 <div>
+    <a asp-controller="ScholarshipRequirements"
+       asp-action="Index"
+       asp-route-scholarshipId="@Model.ScholarshipId"
+       class="btn btn-info">
+        View Requirements
+    </a>
+
+    <span> </span>
+
     @if (isStudent)
     {
         <a asp-controller="Applications"
@@ -52,26 +61,25 @@
            class="btn btn-primary">
             Apply for this Scholarship
         </a>
-
-        <span> | </span>
     }
 
     @if (isAdmin)
     {
         <a asp-action="Edit"
-           asp-route-id="@Model.ScholarshipId">
+           asp-route-id="@Model.ScholarshipId"
+           class="btn btn-warning">
             Edit
         </a>
 
-        <span> | </span>
-
         <a asp-action="Delete"
-           asp-route-id="@Model.ScholarshipId">
+           asp-route-id="@Model.ScholarshipId"
+           class="btn btn-danger">
             Delete
         </a>
-
-        <span> | </span>
     }
 
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index"
+       class="btn btn-secondary">
+        Back to List
+    </a>
 </div>

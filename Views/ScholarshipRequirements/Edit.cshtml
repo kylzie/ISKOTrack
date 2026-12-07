@@ -1,0 +1,61 @@
+@model ISKOTrack.Models.ScholarshipRequirement
+
+@{
+    ViewData["Title"] = "Edit Requirement";
+}
+
+<h1>Edit Requirement</h1>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden"
+           asp-for="RequirementId" />
+
+    <input type="hidden"
+           asp-for="ScholarshipId" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name"
+              class="text-danger"></span>
+    </div>
+
+    <div class="form-check mb-3">
+        <input asp-for="IsRequired"
+               class="form-check-input" />
+        <label asp-for="IsRequired"
+               class="form-check-label">
+        </label>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AllowedFileTypes"
+               class="form-label">
+        </label>
+        <input asp-for="AllowedFileTypes"
+               class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="MaxFileSizeBytes"
+               class="form-label">
+        </label>
+        <input asp-for="MaxFileSizeBytes"
+               class="form-control"
+               type="number" />
+    </div>
+
+    <button type="submit"
+            class="btn btn-primary">
+        Save Changes
+    </button>
+
+    <a asp-action="Index"
+       asp-route-scholarshipId="@Model.ScholarshipId"
+       class="btn btn-secondary">
+        Cancel
+    </a>
+</form>

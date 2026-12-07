@@ -15,15 +15,23 @@ namespace ISKOTrack.Data
 
         public DbSet<Scholarship> Scholarships { get; set; } = null!;
 
+        public DbSet<ScholarshipRequirement>
+            ScholarshipRequirements
+        { get; set; } = null!;
+
         public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
 
-        public DbSet<ScholarshipApplication> Applications { get; set; } = null!;
+        public DbSet<ScholarshipApplication>
+            Applications
+        { get; set; } = null!;
 
         public DbSet<ApplicationStatusHistory>
             ApplicationStatusHistory
         { get; set; } = null!;
 
-        public DbSet<Announcement> Announcements { get; set; } = null!;
+        public DbSet<Announcement>
+            Announcements
+        { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -46,6 +54,12 @@ namespace ISKOTrack.Data
                 .WithOne()
                 .HasForeignKey<StudentProfile>(
                     profile => profile.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ScholarshipRequirement>()
+                .HasOne(requirement => requirement.Scholarship)
+                .WithMany(scholarship => scholarship.Requirements)
+                .HasForeignKey(requirement => requirement.ScholarshipId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<ScholarshipApplication>()

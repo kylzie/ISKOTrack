@@ -235,6 +235,39 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("Applications");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.ScholarshipRequirement", b =>
+                {
+                    b.Property<int>("RequirementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RequirementId"));
+
+                    b.Property<string>("AllowedFileTypes")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MaxFileSizeBytes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ScholarshipId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RequirementId");
+
+                    b.HasIndex("ScholarshipId");
+
+                    b.ToTable("ScholarshipRequirements");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.StudentProfile", b =>
                 {
                     b.Property<int>("StudentProfileId")
@@ -480,6 +513,17 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("StudentProfile");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.ScholarshipRequirement", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
+                        .WithMany("Requirements")
+                        .HasForeignKey("ScholarshipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Scholarship");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.StudentProfile", b =>
                 {
                     b.HasOne("ISKOTrack.Models.ApplicationUser", "User")
@@ -540,6 +584,11 @@ namespace ISKOTrack.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
+                {
+                    b.Navigation("Requirements");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>
