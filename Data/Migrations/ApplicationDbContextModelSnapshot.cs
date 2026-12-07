@@ -206,6 +206,35 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("EligibilityCriteria");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
+                {
+                    b.Property<int>("SavedScholarshipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SavedScholarshipId"));
+
+                    b.Property<DateTime>("SavedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ScholarshipId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("SavedScholarshipId");
+
+                    b.HasIndex("ScholarshipId");
+
+                    b.HasIndex("UserId", "ScholarshipId")
+                        .IsUnique();
+
+                    b.ToTable("SavedScholarships");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
                 {
                     b.Property<int>("ScholarshipId")
@@ -539,6 +568,25 @@ namespace ISKOTrack.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Scholarship");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
+                        .WithMany()
+                        .HasForeignKey("ScholarshipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ISKOTrack.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Scholarship");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>
