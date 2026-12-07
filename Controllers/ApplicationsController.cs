@@ -26,6 +26,7 @@ public class ApplicationsController : Controller
         var query = _context.Applications
             .AsNoTracking()
             .Include(application => application.StudentProfile)
+                .ThenInclude(profile => profile!.User)
             .Include(application => application.Scholarship)
             .AsQueryable();
 
@@ -58,6 +59,7 @@ public class ApplicationsController : Controller
         var query = _context.Applications
             .AsNoTracking()
             .Include(application => application.StudentProfile)
+                .ThenInclude(profile => profile!.User)
             .Include(application => application.Scholarship)
             .Include(application => application.StatusHistory)
                 .ThenInclude(history => history.ChangedByUser)
@@ -115,10 +117,8 @@ public class ApplicationsController : Controller
 
         var alreadyApplied = await _context.Applications.AnyAsync(
             application =>
-                application.StudentProfileId ==
-                    profile.StudentProfileId &&
-                application.ScholarshipId ==
-                    scholarship.ScholarshipId);
+                application.StudentProfileId == profile.StudentProfileId &&
+                application.ScholarshipId == scholarship.ScholarshipId);
 
         if (alreadyApplied)
         {
@@ -157,10 +157,8 @@ public class ApplicationsController : Controller
 
         var alreadyApplied = await _context.Applications.AnyAsync(
             application =>
-                application.StudentProfileId ==
-                    profile.StudentProfileId &&
-                application.ScholarshipId ==
-                    scholarship.ScholarshipId);
+                application.StudentProfileId == profile.StudentProfileId &&
+                application.ScholarshipId == scholarship.ScholarshipId);
 
         if (alreadyApplied)
         {

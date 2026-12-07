@@ -1,45 +1,77 @@
 @model ISKOTrack.Models.Scholarship
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Scholarship Details";
+    var isAdmin = User.IsInRole("Admin");
+    var isStudent = User.IsInRole("Student");
 }
 
-<h1>Details</h1>
+<h1>Scholarship Details</h1>
 
 <div>
     <h4>Scholarship</h4>
     <hr />
+
     <dl class="row">
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Title)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Title)
         </dd>
-    </dl>
-        <dt class = "col-sm-2">
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Provider)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Provider)
         </dd>
-    </dl>
-        <dt class = "col-sm-2">
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Description)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Description)
         </dd>
-    </dl>
-        <dt class = "col-sm-2">
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Deadline)
         </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Deadline)
+        <dd class="col-sm-10">
+            @Model.Deadline.ToShortDateString()
         </dd>
     </dl>
 </div>
+
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.ScholarshipId">Edit</a> |
+    @if (isStudent)
+    {
+        <a asp-controller="Applications"
+           asp-action="Create"
+           asp-route-scholarshipId="@Model.ScholarshipId"
+           class="btn btn-primary">
+            Apply for this Scholarship
+        </a>
+
+        <span> | </span>
+    }
+
+    @if (isAdmin)
+    {
+        <a asp-action="Edit"
+           asp-route-id="@Model.ScholarshipId">
+            Edit
+        </a>
+
+        <span> | </span>
+
+        <a asp-action="Delete"
+           asp-route-id="@Model.ScholarshipId">
+            Delete
+        </a>
+
+        <span> | </span>
+    }
+
     <a asp-action="Index">Back to List</a>
 </div>
