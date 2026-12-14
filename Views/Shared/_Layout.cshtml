@@ -131,6 +131,14 @@
 
                         @if (User.IsInRole("Admin"))
                         {
+                            <li class="nav-item">
+    <a class="nav-link text-dark"
+       asp-area=""
+       asp-controller="AdminDashboard"
+       asp-action="Index">
+        Dashboard
+    </a>
+</li>
                             <partial name="_AdminNotificationLink" />
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
@@ -181,4 +189,5 @@
         required: false)
 </body>
 </html>
+
 
