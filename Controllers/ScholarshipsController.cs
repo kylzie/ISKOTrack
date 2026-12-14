@@ -91,6 +91,11 @@ public class ScholarshipsController : Controller
         {
             var userId = _userManager.GetUserId(User);
 
+            ViewBag.AlreadyApplied = userId != null &&
+                await _context.Applications.AnyAsync(a =>
+                    a.ScholarshipId == scholarship.ScholarshipId &&
+                    a.StudentProfile!.UserId == userId);
+
             ViewBag.IsSaved =
                 userId != null &&
                 await _context.SavedScholarships

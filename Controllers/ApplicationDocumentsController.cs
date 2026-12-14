@@ -139,9 +139,7 @@ public class ApplicationDocumentsController : Controller
                 new { applicationId });
         }
 
-        var savedPath = await SaveFileAsync(
-            file!,
-            applicationId);
+        var savedPath = await SaveFileAsync(file!);
 
         var oldPath =
             existingDocument?.StoredFilePath;
@@ -463,18 +461,12 @@ public class ApplicationDocumentsController : Controller
             StringComparer.OrdinalIgnoreCase);
     }
 
-    private async Task<string> SaveFileAsync(
-        IFormFile file,
-        int applicationId)
+    private async Task<string> SaveFileAsync(IFormFile file)
     {
-        var webRoot =
-            _environment.WebRootPath;
-
         var folder = Path.Combine(
-            webRoot,
-            "uploads",
-            "application-documents",
-            applicationId.ToString());
+            _environment.ContentRootPath,
+            "App_Data",
+            "application-documents");
 
         Directory.CreateDirectory(folder);
 
@@ -494,13 +486,22 @@ public class ApplicationDocumentsController : Controller
 
         await file.CopyToAsync(stream);
 
-        return $"/uploads/application-documents/" +
-               $"{applicationId}/{fileName}";
+        return $"/private-application-documents/{fileName}";
     }
 
     private string? GetPhysicalFilePath(
         string storedFilePath)
     {
+        const string privatePrefix = "/private-application-documents/";
+        if (storedFilePath.StartsWith(privatePrefix, StringComparison.Ordinal))
+        {
+            var name = storedFilePath.Substring(privatePrefix.Length);
+            if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name) ||
+                name.Contains('/') || name.Contains('\\'))
+                return null;
+            return Path.Combine(_environment.ContentRootPath, "App_Data", "application-documents", name);
+        }
+
         var webRoot =
             Path.GetFullPath(
                 _environment.WebRootPath +
