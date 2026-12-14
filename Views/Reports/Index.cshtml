@@ -1,0 +1,92 @@
+@model ISKOTrack.Models.ReportsViewModel
+
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<h1>Application Reports</h1>
+
+<p>
+    Total applications:
+    <strong>@Model.TotalApplications</strong>
+</p>
+
+<h2 class="h4 mt-4">Applications by Status</h2>
+
+@if (!Model.Statuses.Any())
+{
+    <p>No applications found.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+
+            <thead>
+                <tr>
+                    <th>Status</th>
+                    <th>Applications</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model.Statuses)
+                {
+                    <tr>
+                        <td>@item.Status</td>
+                        <td>@item.Count</td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+    </div>
+}
+
+<h2 class="h4 mt-4">Applications by Scholarship</h2>
+
+@if (!Model.Scholarships.Any())
+{
+    <p>No scholarships found.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+
+            <thead>
+                <tr>
+                    <th>Scholarship</th>
+                    <th>Applications</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model.Scholarships)
+                {
+                    <tr>
+                        <td>@item.Title</td>
+
+                        <td>@item.Count</td>
+
+                        <td>
+                            <a asp-controller="Scholarships"
+                               asp-action="Details"
+                               asp-route-id="@item.ScholarshipId">
+                                Details
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+    </div>
+}
+
+<a asp-controller="AdminDashboard"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Back to Dashboard
+</a>
