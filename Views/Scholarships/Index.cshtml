@@ -2,7 +2,17 @@
 
 @{
     ViewData["Title"] = "Scholarships";
+
     var isAdmin = User.IsInRole("Admin");
+    var isStudent = User.IsInRole("Student");
+
+    var savedScholarshipIds =
+        ViewBag.SavedScholarshipIds
+        as System.Collections.Generic.HashSet<int>
+        ?? new System.Collections.Generic.HashSet<int>();
+
+    var currentUrl =
+        $"{Context.Request.Path}{Context.Request.QueryString}";
 }
 
 <h1>Scholarships</h1>
@@ -10,8 +20,7 @@
 @if (isAdmin)
 {
     <p>
-        <a asp-controller="Scholarships"
-           asp-action="Create"
+        <a asp-action="Create"
            class="btn btn-primary">
             Create New Scholarship
         </a>
@@ -32,32 +41,82 @@
     <tbody>
         @foreach (var item in Model)
         {
+            var isSaved =
+            savedScholarshipIds.Contains(
+            item.ScholarshipId);
+
             <tr>
                 <td>@item.Title</td>
                 <td>@item.Provider</td>
                 <td>@item.Description</td>
                 <td>@item.Deadline.ToShortDateString()</td>
+
                 <td>
-                    <a asp-controller="Scholarships"
-                       asp-action="Details"
+                    <a asp-action="Details"
                        asp-route-id="@item.ScholarshipId">
                         Details
                     </a>
+
+                    @if (isStudent)
+                    {
+                        @if (isSaved)
+                        {
+                            <form asp-controller="SavedScholarships"
+                                  asp-action="Unsave"
+                                  method="post"
+                                  class="d-inline">
+
+                                <input type="hidden"
+                                       name="scholarshipId"
+                                       value="@item.ScholarshipId" />
+
+                                <input type="hidden"
+                                       name="returnUrl"
+                                       value="@currentUrl" />
+
+                                <button type="submit"
+                                        class="save-star saved"
+                                        title="Unsave scholarship">
+                                    &#9733;
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-controller="SavedScholarships"
+                                  asp-action="Save"
+                                  method="post"
+                                  class="d-inline">
+
+                                <input type="hidden"
+                                       name="scholarshipId"
+                                       value="@item.ScholarshipId" />
+
+                                <input type="hidden"
+                                       name="returnUrl"
+                                       value="@currentUrl" />
+
+                                <button type="submit"
+                                        class="save-star"
+                                        title="Save scholarship">
+                                    &#9734;
+                                </button>
+                            </form>
+                        }
+                    }
 
                     @if (isAdmin)
                     {
                         <span> | </span>
 
-                        <a asp-controller="Scholarships"
-                           asp-action="Edit"
+                        <a asp-action="Edit"
                            asp-route-id="@item.ScholarshipId">
                             Edit
                         </a>
 
                         <span> | </span>
 
-                        <a asp-controller="Scholarships"
-                           asp-action="Delete"
+                        <a asp-action="Delete"
                            asp-route-id="@item.ScholarshipId">
                             Delete
                         </a>

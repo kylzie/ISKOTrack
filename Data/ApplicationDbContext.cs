@@ -112,5 +112,25 @@ public class ApplicationDbContext
             .WithMany(scholarship => scholarship.EligibilityCriteria)
             .HasForeignKey(criteria => criteria.ScholarshipId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<SavedScholarship>()
+            .HasIndex(saved => new
+            {
+                saved.UserId,
+                saved.ScholarshipId
+            })
+            .IsUnique();
+
+        builder.Entity<SavedScholarship>()
+            .HasOne(saved => saved.User)
+            .WithMany()
+            .HasForeignKey(saved => saved.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<SavedScholarship>()
+            .HasOne(saved => saved.Scholarship)
+            .WithMany()
+            .HasForeignKey(saved => saved.ScholarshipId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

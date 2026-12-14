@@ -1,0 +1,82 @@
+@model IEnumerable<ISKOTrack.Models.SavedScholarship>
+
+@{
+    ViewData["Title"] = "Saved Scholarships";
+}
+
+<h1>Saved Scholarships</h1>
+
+@if (!Model.Any())
+{
+    <p>You have no saved scholarships yet.</p>
+
+    <a asp-controller="Scholarships"
+       asp-action="Index"
+       class="btn btn-primary">
+        Browse Scholarships
+    </a>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Provider</th>
+                <th>Deadline</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var saved in Model)
+            {
+                if (saved.Scholarship == null)
+                {
+                    continue;
+                }
+
+                <tr>
+                    <td>
+                        @saved.Scholarship.Title
+                    </td>
+
+                    <td>
+                        @saved.Scholarship.Provider
+                    </td>
+
+                    <td>
+                        @saved.Scholarship.Deadline.ToShortDateString()
+                    </td>
+
+                    <td>
+                        <a asp-controller="Scholarships"
+                           asp-action="Details"
+                           asp-route-id="@saved.ScholarshipId"
+                           class="btn btn-sm btn-primary">
+                            Details
+                        </a>
+
+                        <form asp-action="Unsave"
+                              method="post"
+                              class="d-inline">
+
+                            <input type="hidden"
+                                   name="scholarshipId"
+                                   value="@saved.ScholarshipId" />
+
+                            <input type="hidden"
+                                   name="returnUrl"
+                                   value="/SavedScholarships" />
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-danger">
+                                Unsave
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
