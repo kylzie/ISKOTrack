@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ISKOTrack.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddSavedScholarships : Migration
+    public partial class LegacyApplicationDocuments : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -105,3 +105,4 @@ namespace ISKOTrack.Data.Migrations
         }
     }
 }
+

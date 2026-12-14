@@ -13,7 +13,7 @@ namespace ISKOTrack.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20261208035838_AddSavedScholarships")]
-    partial class AddSavedScholarships
+    partial class LegacyApplicationDocuments
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -772,3 +772,4 @@ namespace ISKOTrack.Data.Migrations
         }
     }
 }
+

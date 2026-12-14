@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-using System.ComponentModel.DataAnnotations;
-=======
 ﻿using System.ComponentModel.DataAnnotations;
->>>>>>> origin/main
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ISKOTrack.Models;
@@ -26,10 +22,5 @@ public class SavedScholarship
     public Scholarship? Scholarship { get; set; }
 
     [Required]
-<<<<<<< HEAD
-    public DateTime SavedAtUtc { get; set; } =
-        DateTime.UtcNow;
-=======
     public DateTime SavedAtUtc { get; set; } = DateTime.UtcNow;
->>>>>>> origin/main
 }
