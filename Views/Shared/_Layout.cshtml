@@ -95,6 +95,14 @@
 
                         @if (User.IsInRole("Student"))
                         {
+                            <li class="nav-item">
+    <a class="nav-link text-dark"
+       asp-area=""
+       asp-controller="StudentDashboard"
+       asp-action="Index">
+        Dashboard
+    </a>
+</li>
                             <partial name="_NotificationLink" />
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
@@ -173,3 +181,4 @@
         required: false)
 </body>
 </html>
+
