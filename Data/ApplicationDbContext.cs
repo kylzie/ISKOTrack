@@ -17,6 +17,8 @@ public class ApplicationDbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
 
+    public DbSet<PostImage> PostImages => Set<PostImage>();
+
     public DbSet<Scholarship> Scholarships { get; set; } = null!;
 
     public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
@@ -46,6 +48,12 @@ public class ApplicationDbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<Scholarship>().HasOne<PostImage>().WithOne()
+            .HasForeignKey<Scholarship>(p => p.ImageId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Announcement>().HasOne<PostImage>().WithOne()
+            .HasForeignKey<Announcement>(p => p.ImageId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<Scholarship>()
             .Property(s => s.PublicationStatus)

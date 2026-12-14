@@ -6,6 +6,9 @@ namespace ISKOTrack.Models;
 
 public class Scholarship
 {
+    [BindNever, ConcurrencyCheck]
+    public Guid? ImageId { get; set; }
+
     public int ScholarshipId { get; set; }
 
     [Required]

@@ -1,4 +1,5 @@
 using ISKOTrack.Data;
+using ISKOTrack.Services;
 using ISKOTrack.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -78,14 +79,7 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        if (scholarship.PublicationStatus != "Active" && !User.IsInRole("Admin"))
-        {
-            var userId = _userManager.GetUserId(User);
-            var hasHistory = userId != null && (
-                await _context.SavedScholarships.AnyAsync(s => s.UserId == userId && s.ScholarshipId == id) ||
-                await _context.Applications.AnyAsync(a => a.StudentProfile!.UserId == userId && a.ScholarshipId == id));
-            if (!hasHistory) return NotFound();
-        }
+        if (!await CanViewAsync(scholarship)) return NotFound();
 
         if (User.IsInRole("Student"))
         {
@@ -112,6 +106,30 @@ public class ScholarshipsController : Controller
         return View(scholarship);
     }
 
+    private async Task<bool> CanViewAsync(Scholarship scholarship)
+    {
+        if (scholarship.PublicationStatus != "Active" && !User.IsInRole("Admin"))
+        {
+            var userId = _userManager.GetUserId(User);
+            var hasHistory = userId != null && (
+                await _context.SavedScholarships.AnyAsync(s => s.UserId == userId && s.ScholarshipId == scholarship.ScholarshipId) ||
+                await _context.Applications.AnyAsync(a => a.StudentProfile!.UserId == userId && a.ScholarshipId == scholarship.ScholarshipId));
+            return hasHistory;
+        }
+
+        return true;
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Photo(int id)
+    {
+        var post = await _context.Scholarships.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.ScholarshipId == id);
+        if (post == null || !await CanViewAsync(post)) return NotFound();
+        return await this.ServeAsync(_context, post.ImageId);
+    }
+
     [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
@@ -123,13 +141,15 @@ public class ScholarshipsController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(
         [Bind("Title,Provider,Description,Deadline,PublicationStatus")]
-        Scholarship scholarship)
+        Scholarship scholarship, IFormFile? image = null)
     {
+        var photo = await PostImages.ReadAsync(image, false, ModelState);
         if (!ModelState.IsValid)
         {
             return View(scholarship);
         }
 
+        scholarship.ImageId = _context.ReplaceImage(null, photo);
         _context.Scholarships.Add(scholarship);
         await _context.SaveChangesAsync();
 
@@ -163,16 +183,11 @@ public class ScholarshipsController : Controller
         int id,
         [Bind(
             "ScholarshipId,Title,Provider,Description,Deadline,PublicationStatus")]
-        Scholarship scholarship)
+        Scholarship scholarship, IFormFile? image = null, bool removeImage = false)
     {
         if (id != scholarship.ScholarshipId)
         {
             return NotFound();
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return View(scholarship);
         }
 
         var existingScholarship =
@@ -184,6 +199,15 @@ public class ScholarshipsController : Controller
         {
             return NotFound();
         }
+
+        var photo = await PostImages.ReadAsync(image, removeImage, ModelState);
+        if (!ModelState.IsValid)
+        {
+            scholarship.ImageId = existingScholarship.ImageId;
+            return View(scholarship);
+        }
+        if (removeImage || photo != null)
+            existingScholarship.ImageId = _context.ReplaceImage(existingScholarship.ImageId, photo);
 
         var previousStatus = existingScholarship.PublicationStatus;
         existingScholarship.Title =
@@ -264,6 +288,7 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
+        _context.ReplaceImage(scholarship.ImageId, null);
         _context.Scholarships.Remove(scholarship);
         await _context.SaveChangesAsync();
 

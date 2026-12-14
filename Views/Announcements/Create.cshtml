@@ -6,7 +6,8 @@
 
 <h1>Create Announcement</h1>
 
-<form asp-action="Create" method="post">
+<form enctype="multipart/form-data" asp-action="Create" method="post">
+            <partial name="_PostImageInput" model='string.Empty' />
     <div asp-validation-summary="ModelOnly"
          class="text-danger"></div>
 

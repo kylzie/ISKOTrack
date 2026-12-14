@@ -5,6 +5,12 @@
 }
 
 <h1>Announcement Details</h1>
+@if (Model.ImageId.HasValue)
+                {
+                    <img src="@Url.Action("Photo", "Announcements", new { id = Model.AnnouncementId })"
+                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:650px;object-fit:contain"
+                         alt="@Model.Title" />
+                }
 
 <h3>@Model.Title</h3>
 

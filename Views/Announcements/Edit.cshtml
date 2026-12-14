@@ -6,7 +6,8 @@
 
 <h1>Edit Announcement</h1>
 
-<form asp-action="Edit" method="post">
+<form enctype="multipart/form-data" asp-action="Edit" method="post">
+            <partial name="_PostImageInput" model='@(Model.ImageId.HasValue ? Url.Action("Photo", "Announcements", new { id = Model.AnnouncementId }) : string.Empty)' />
     <input type="hidden" asp-for="AnnouncementId" />
 
     <div asp-validation-summary="ModelOnly"

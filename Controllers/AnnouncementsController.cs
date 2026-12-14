@@ -54,6 +54,16 @@ public class AnnouncementsController : Controller
         return View(announcement);
     }
 
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Photo(int id)
+    {
+        var post = await _context.Announcements.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.AnnouncementId == id);
+        if (post == null) return NotFound();
+        return await this.ServeAsync(_context, post.ImageId);
+    }
+
     [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
@@ -64,7 +74,7 @@ public class AnnouncementsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Title,Body")] Announcement announcement)
+        [Bind("Title,Body")] Announcement announcement, IFormFile? image = null)
     {
         announcement.PostedByUserId =
             _userManager.GetUserId(User)
@@ -76,11 +86,13 @@ public class AnnouncementsController : Controller
         ModelState.Remove(nameof(Announcement.PostedByUserId));
         ModelState.Remove(nameof(Announcement.PostedAtUtc));
 
+        var photo = await PostImages.ReadAsync(image, false, ModelState);
         if (!ModelState.IsValid)
         {
             return View(announcement);
         }
 
+        announcement.ImageId = _context.ReplaceImage(null, photo);
         _context.Announcements.Add(announcement);
         await _context.QueueAnnouncementAsync(announcement);
         await _context.SaveChangesAsync();
@@ -113,16 +125,11 @@ public class AnnouncementsController : Controller
     public async Task<IActionResult> Edit(
         int id,
         [Bind("AnnouncementId,Title,Body")]
-        Announcement announcement)
+        Announcement announcement, IFormFile? image = null, bool removeImage = false)
     {
         if (id != announcement.AnnouncementId)
         {
             return NotFound();
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return View(announcement);
         }
 
         var existingAnnouncement =
@@ -132,6 +139,15 @@ public class AnnouncementsController : Controller
         {
             return NotFound();
         }
+
+        var photo = await PostImages.ReadAsync(image, removeImage, ModelState);
+        if (!ModelState.IsValid)
+        {
+            announcement.ImageId = existingAnnouncement.ImageId;
+            return View(announcement);
+        }
+        if (removeImage || photo != null)
+            existingAnnouncement.ImageId = _context.ReplaceImage(existingAnnouncement.ImageId, photo);
 
         existingAnnouncement.Title = announcement.Title;
         existingAnnouncement.Body = announcement.Body;
@@ -176,6 +192,7 @@ public class AnnouncementsController : Controller
             return NotFound();
         }
 
+        _context.ReplaceImage(announcement.ImageId, null);
         _context.Announcements.Remove(announcement);
         await _context.SaveChangesAsync();
 

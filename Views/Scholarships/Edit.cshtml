@@ -10,7 +10,8 @@
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Edit">
+        <form method="post" enctype="multipart/form-data" asp-action="Edit">
+            <partial name="_PostImageInput" model='@(Model.ImageId.HasValue ? Url.Action("Photo", "Scholarships", new { id = Model.ScholarshipId }) : string.Empty)' />
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="ScholarshipId" />
             <div class="form-group">
