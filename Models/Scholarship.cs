@@ -1,10 +1,19 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 namespace ISKOTrack.Models;
 
 public class Scholarship
 {
     public int ScholarshipId { get; set; }
+
+    [Required]
+    [BindRequired]
+    [StringLength(20)]
+    [RegularExpression("^(Draft|Active|Inactive)$", ErrorMessage = "Select Draft, Active, or Inactive.")]
+    [Display(Name = "Publication Status")]
+    public string PublicationStatus { get; set; } = "Active";
 
     [Required]
     [StringLength(150)]

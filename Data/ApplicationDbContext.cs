@@ -47,6 +47,10 @@ public class ApplicationDbContext
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<Scholarship>()
+            .Property(s => s.PublicationStatus)
+            .HasDefaultValue("Active");
+
         builder.Entity<StudentProfile>()
             .HasIndex(profile => profile.UserId)
             .IsUnique();

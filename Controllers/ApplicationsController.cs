@@ -106,7 +106,7 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        if (ScholarshipReminders.IsClosed(scholarship.Deadline))
+        if (scholarship.PublicationStatus != "Active" || ScholarshipReminders.IsClosed(scholarship.Deadline))
         {
             TempData["Error"] = "This scholarship is closed.";
             return RedirectToAction(nameof(Index));
@@ -152,7 +152,7 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        if (ScholarshipReminders.IsClosed(scholarship.Deadline))
+        if (scholarship.PublicationStatus != "Active" || ScholarshipReminders.IsClosed(scholarship.Deadline))
         {
             TempData["Error"] = "This scholarship is closed.";
             return RedirectToAction(nameof(Index));

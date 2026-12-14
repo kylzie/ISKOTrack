@@ -45,7 +45,8 @@ public class SavedScholarshipsController : Controller
         var scholarshipExists =
             await _context.Scholarships.AnyAsync(
                 scholarship =>
-                    scholarship.ScholarshipId == scholarshipId);
+                    scholarship.ScholarshipId == scholarshipId &&
+                    scholarship.PublicationStatus == "Active");
 
         if (!scholarshipExists)
         {

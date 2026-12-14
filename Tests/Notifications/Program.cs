@@ -152,5 +152,33 @@ var details = await admin.GetStringAsync("/Applications/Details/1");
 Expect(details.Contains("selected=\"selected\" value=\"Approved\"") ||
  details.Contains("value=\"Approved\" selected=\"selected\""), "correct application selection");
 Expect((await admin.GetStringAsync("/ApplicationDocuments?applicationId=1")).Contains("value=\"Rejected\" selected=\"selected\""), "correct document selection");
+var date = today.AddDays(30).ToString("yyyy-MM-dd");
+await Post(admin, "/Scholarships/Create", new() {
+    { "Title", "Draft Test" }, { "Provider", "Provider" }, { "Deadline", date },
+    { "PublicationStatus", "Draft" }
+});
+var draft = await db.Scholarships.AsNoTracking().SingleAsync(s => s.Title == "Draft Test");
+Expect(!(await a.GetStringAsync("/Scholarships")).Contains("Draft Test"), "draft hidden from student");
+Expect((await admin.GetStringAsync("/Scholarships")).Contains("Draft Test"), "draft visible to admin");
+Expect((int)(await a.GetAsync($"/Scholarships/Details/{draft.ScholarshipId}")).StatusCode == 404, "draft details blocked");
+await Post(a, "/Applications/Create", new() { { "scholarshipId", draft.ScholarshipId.ToString() } });
+Expect(!await db.Applications.AnyAsync(x => x.ScholarshipId == draft.ScholarshipId), "draft application blocked");
+await Post(admin, $"/Scholarships/Edit/{draft.ScholarshipId}", new() {
+    { "ScholarshipId", draft.ScholarshipId.ToString() }, { "Title", "Draft Test" },
+    { "Provider", "Provider" }, { "Deadline", date }, { "PublicationStatus", "Active" }
+});
+Expect((await a.GetStringAsync("/Scholarships")).Contains("Draft Test"), "active visible to student");
+await Post(b, "/SavedScholarships/Save", new() { { "scholarshipId", draft.ScholarshipId.ToString() } });
+await Post(admin, $"/Scholarships/Edit/{draft.ScholarshipId}", new() {
+    { "ScholarshipId", draft.ScholarshipId.ToString() }, { "Title", "Draft Test" },
+    { "Provider", "Provider" }, { "Deadline", date }, { "PublicationStatus", "Inactive" }
+});
+Expect(!(await a.GetStringAsync("/Scholarships")).Contains("Draft Test"), "inactive hidden from student list");
+Expect(await db.Notifications.AsNoTracking().AnyAsync(n => n.StudentProfileId == 2 &&
+    n.ScholarshipId == draft.ScholarshipId && n.Kind == NoticeKind.Availability), "saved student notified of inactive scholarship");
+Expect((await b.GetStringAsync($"/Scholarships/Details/{draft.ScholarshipId}")).Contains("Inactive"), "saved student can view inactive scholarship");
+Expect((int)(await a.GetAsync($"/Scholarships/Details/{draft.ScholarshipId}")).StatusCode == 404, "other student cannot view inactive scholarship");
+await Post(b, "/Applications/Create", new() { { "scholarshipId", draft.ScholarshipId.ToString() } });
+Expect(!await db.Applications.AnyAsync(x => x.ScholarshipId == draft.ScholarshipId), "inactive application blocked");
 Console.WriteLine($"Passed {count} checks");
 await app.StopAsync();
