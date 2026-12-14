@@ -22,8 +22,11 @@ public class ScholarshipsController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var scholarships = await _context.Scholarships
-            .AsNoTracking()
+        var query = _context.Scholarships.AsNoTracking();
+        if (!User.IsInRole("Admin"))
+            query = query.Where(item => item.PublicationStatus == "Active");
+
+        var scholarships = await query
             .OrderBy(item => item.Deadline)
             .ToListAsync();
 
@@ -75,6 +78,15 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
+        if (scholarship.PublicationStatus != "Active" && !User.IsInRole("Admin"))
+        {
+            var userId = _userManager.GetUserId(User);
+            var hasHistory = userId != null && (
+                await _context.SavedScholarships.AnyAsync(s => s.UserId == userId && s.ScholarshipId == id) ||
+                await _context.Applications.AnyAsync(a => a.StudentProfile!.UserId == userId && a.ScholarshipId == id));
+            if (!hasHistory) return NotFound();
+        }
+
         if (User.IsInRole("Student"))
         {
             var userId = _userManager.GetUserId(User);
@@ -105,7 +117,7 @@ public class ScholarshipsController : Controller
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(
-        [Bind("Title,Provider,Description,Deadline")]
+        [Bind("Title,Provider,Description,Deadline,PublicationStatus")]
         Scholarship scholarship)
     {
         if (!ModelState.IsValid)
@@ -145,7 +157,7 @@ public class ScholarshipsController : Controller
     public async Task<IActionResult> Edit(
         int id,
         [Bind(
-            "ScholarshipId,Title,Provider,Description,Deadline")]
+            "ScholarshipId,Title,Provider,Description,Deadline,PublicationStatus")]
         Scholarship scholarship)
     {
         if (id != scholarship.ScholarshipId)
@@ -168,6 +180,7 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
+        var previousStatus = existingScholarship.PublicationStatus;
         existingScholarship.Title =
             scholarship.Title;
 
@@ -179,6 +192,29 @@ public class ScholarshipsController : Controller
 
         existingScholarship.Deadline =
             scholarship.Deadline;
+
+        existingScholarship.PublicationStatus = scholarship.PublicationStatus;
+
+        if (previousStatus == "Active" && scholarship.PublicationStatus != "Active")
+        {
+            var profiles = await _context.StudentProfiles
+                .Where(p => _context.SavedScholarships.Any(s =>
+                        s.UserId == p.UserId && s.ScholarshipId == id) ||
+                    _context.Applications.Any(a =>
+                        a.StudentProfileId == p.StudentProfileId && a.ScholarshipId == id))
+                .Where(p => !_context.NotificationPreferences.Any(o =>
+                    o.StudentProfileId == p.StudentProfileId && !o.Availability))
+                .Select(p => p.StudentProfileId)
+                .ToListAsync();
+            foreach (var profileId in profiles)
+                _context.Notifications.Add(new Notification
+                {
+                    StudentProfileId = profileId,
+                    Kind = NoticeKind.Availability,
+                    ScholarshipId = id,
+                    Message = $"{scholarship.Title} is no longer accepting new applications."
+                });
+        }
 
         await _context.SaveChangesAsync();
 

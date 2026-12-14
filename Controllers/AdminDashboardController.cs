@@ -30,7 +30,7 @@ public class AdminDashboardController : Controller
         {
             OpenScholarships =
                 await _context.Scholarships.CountAsync(s =>
-                    s.Deadline >= today),
+                    s.PublicationStatus == "Active" && s.Deadline >= today),
 
             SubmittedApplications =
                 await _context.Applications.CountAsync(a =>

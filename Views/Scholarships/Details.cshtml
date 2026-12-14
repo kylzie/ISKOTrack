@@ -47,6 +47,11 @@
         <dd class="col-sm-9">
             @Model.Deadline.ToShortDateString()
         </dd>
+        @if (isAdmin || Model.PublicationStatus != "Active")
+        {
+            <dt class="col-sm-3">Publication Status</dt>
+            <dd class="col-sm-9">@Model.PublicationStatus</dd>
+        }
     </dl>
 </div>
 
@@ -90,7 +95,7 @@
                 </button>
             </form>
         }
-        else
+        else if (Model.PublicationStatus == "Active")
         {
             <form asp-controller="SavedScholarships"
                   asp-action="Save"
@@ -112,7 +117,7 @@
             </form>
         }
 
-        @if (ISKOTrack.Services.ScholarshipReminders.IsClosed(Model.Deadline))
+        @if (Model.PublicationStatus != "Active" || ISKOTrack.Services.ScholarshipReminders.IsClosed(Model.Deadline))
         {
             <button type="button" class="btn btn-secondary" disabled>Closed</button>
         }

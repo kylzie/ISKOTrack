@@ -34,6 +34,7 @@
             <th>Provider</th>
             <th>Description</th>
             <th>Deadline</th>
+            @if (isAdmin) { <th>Publication Status</th> }
             <th>Actions</th>
         </tr>
     </thead>
@@ -50,6 +51,7 @@
                 <td>@item.Provider</td>
                 <td>@item.Description</td>
                 <td>@item.Deadline.ToShortDateString()</td>
+                @if (isAdmin) { <td>@item.PublicationStatus</td> }
 
                 <td>
                     <a asp-action="Details"

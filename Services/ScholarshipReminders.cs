@@ -43,7 +43,7 @@ public class ScholarshipReminders(IServiceScopeFactory scopes, TimeProvider cloc
         var end = today.AddDays(8);
         var matchAlerts = await db.NotificationPreferences.AnyAsync(p => p.Matches, token);
         var scholarships = await db.Scholarships.AsNoTracking()
-            .Where(s => s.Deadline >= start && (s.Deadline < end ||
+            .Where(s => s.PublicationStatus == "Active" && s.Deadline >= start && (s.Deadline < end ||
                 (matchAlerts && s.EligibilityCriteria.Any())))
             .Include(s => s.EligibilityCriteria).ToListAsync(token);
 
