@@ -13,11 +13,17 @@ public class ApplicationDbContext
     {
     }
 
+    public DbSet<AdminApplicationRead> AdminApplicationReads => Set<AdminApplicationRead>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+
     public DbSet<Scholarship> Scholarships { get; set; } = null!;
 
     public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
 
     public DbSet<ScholarshipApplication> Applications { get; set; } = null!;
+
+    public DbSet<ApplicationDocument> ApplicationDocuments { get; set; } = null!;
 
     public DbSet<ApplicationStatusHistory>
         ApplicationStatusHistory
@@ -78,6 +84,22 @@ public class ApplicationDbContext
             .HasOne(application => application.Scholarship)
             .WithMany()
             .HasForeignKey(application => application.ScholarshipId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ApplicationDocument>()
+            .HasIndex(document => new { document.ApplicationId, document.RequirementId })
+            .IsUnique();
+
+        builder.Entity<ApplicationDocument>()
+            .HasOne(document => document.Application)
+            .WithMany()
+            .HasForeignKey(document => document.ApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ApplicationDocument>()
+            .HasOne(document => document.Requirement)
+            .WithMany()
+            .HasForeignKey(document => document.RequirementId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<ApplicationStatusHistory>()

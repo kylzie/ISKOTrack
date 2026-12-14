@@ -112,12 +112,17 @@
             </form>
         }
 
-        <a asp-controller="Applications"
-           asp-action="Create"
-           asp-route-scholarshipId="@Model.ScholarshipId"
-           class="btn btn-success">
-            Apply for this Scholarship
-        </a>
+        @if (ISKOTrack.Services.ScholarshipReminders.IsClosed(Model.Deadline))
+        {
+            <button type="button" class="btn btn-secondary" disabled>Closed</button>
+        }
+        else
+        {
+            <a asp-controller="Applications" asp-action="Create"
+               asp-route-scholarshipId="@Model.ScholarshipId" class="btn btn-success">
+                Apply for this Scholarship
+            </a>
+        }
     }
 
     @if (isAdmin)

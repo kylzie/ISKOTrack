@@ -1,0 +1,28 @@
+@model IEnumerable<ISKOTrack.Models.ScholarshipApplication>
+@{
+    ViewData["Title"] = "Admin Notifications";
+    var read = ViewBag.ReadIds as HashSet<int> ?? new HashSet<int>();
+}
+<h1>Application Notifications</h1>
+<p>Most recent applications appear here.</p>
+@if (!Model.Any())
+{
+    <p>No applications yet.</p>
+}
+else
+{
+    <div class="list-group">
+    @foreach (var app in Model)
+    {
+        <div class="list-group-item">
+            @if (!read.Contains(app.ApplicationId)) { <span class="badge bg-primary">New</span> }
+            <p>@(app.StudentProfile?.User?.FullName ?? "Student") applied for @app.Scholarship?.Title</p>
+            <small>Submitted @app.SubmittedAtUtc.AddHours(8).ToString("MMM d, yyyy h:mm tt") PHT</small>
+            <form asp-action="Open" method="post" class="mt-2">
+                <input type="hidden" name="id" value="@app.ApplicationId" />
+                <button class="btn btn-primary btn-sm">View Application</button>
+            </form>
+        </div>
+    }
+    </div>
+}

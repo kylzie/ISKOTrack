@@ -1,5 +1,6 @@
 ﻿using ISKOTrack.Data;
 using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +82,7 @@ public class AnnouncementsController : Controller
         }
 
         _context.Announcements.Add(announcement);
+        await _context.QueueAnnouncementAsync(announcement);
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
@@ -133,6 +135,9 @@ public class AnnouncementsController : Controller
 
         existingAnnouncement.Title = announcement.Title;
         existingAnnouncement.Body = announcement.Body;
+        var notices = await _context.Notifications
+            .Where(n => n.AnnouncementId == id).ToListAsync();
+        foreach (var notice in notices) notice.Message = announcement.Title;
 
         await _context.SaveChangesAsync();
 

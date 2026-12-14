@@ -23,8 +23,8 @@
 
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm
-                   navbar-toggleable-sm
+        <nav class="navbar navbar-expand-xl
+                   navbar-toggleable-xl
                    navbar-light
                    bg-white
                    border-bottom
@@ -50,12 +50,12 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="navbar-collapse
+                <div id="navbarSupportedContent" class="navbar-collapse
                             collapse
-                            d-sm-inline-flex
+                            d-xl-inline-flex
                             justify-content-between">
 
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav flex-grow-1 flex-wrap">
                         <li class="nav-item">
                             <a class="nav-link text-dark"
                                asp-area=""
@@ -95,6 +95,7 @@
 
                         @if (User.IsInRole("Student"))
                         {
+                            <partial name="_NotificationLink" />
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-controller="SavedScholarships"
@@ -122,6 +123,7 @@
 
                         @if (User.IsInRole("Admin"))
                         {
+                            <partial name="_AdminNotificationLink" />
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-controller="Applications"
