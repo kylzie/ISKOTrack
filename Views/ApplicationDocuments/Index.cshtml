@@ -1,0 +1,225 @@
+@model ISKOTrack.Models.ApplicationDocumentsViewModel
+
+@{
+    ViewData["Title"] = "Application Documents";
+
+    var isAdmin = User.IsInRole("Admin");
+    var isStudent = User.IsInRole("Student");
+}
+
+<h1>Application Documents</h1>
+
+<h4>
+    @Model.Application.Scholarship?.Title
+</h4>
+
+<p>
+    Application ID:
+    @Model.Application.ApplicationId
+</p>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">
+        @message
+    </div>
+}
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+@if (!Model.Requirements.Any())
+{
+    <div class="alert alert-info">
+        No document requirements have been added.
+    </div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Requirement</th>
+                <th>Required</th>
+                <th>File</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var requirement in Model.Requirements)
+            {
+                var document =
+                Model.Documents.FirstOrDefault(item =>
+                item.RequirementId ==
+                requirement.RequirementId);
+
+                <tr>
+                    <td>
+                        @requirement.Name
+                    </td>
+
+                    <td>
+                        @(requirement.IsRequired
+                                        ? "Yes"
+                                        : "No")
+            </td>
+
+                    <td>
+                @if (document != null)
+                        {
+                            <a asp-action="Download"
+                               asp-route-id="@document.ApplicationDocumentId">
+                                @document.OriginalFileName
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                No file uploaded
+                            </span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (document == null)
+                        {
+                            <span class="badge bg-secondary">
+                                Missing
+                            </span>
+                        }
+                        else if (document.Status ==
+                        ApplicationDocumentStatuses.Approved)
+                        {
+                            <span class="badge bg-success">
+                                Approved
+                            </span>
+                        }
+                        else if (document.Status ==
+                        ApplicationDocumentStatuses.Rejected)
+                        {
+                            <span class="badge bg-danger">
+                                Rejected
+                            </span>
+
+                            @if (!string.IsNullOrWhiteSpace(
+                                            document.AdminRemarks))
+                            {
+                                <br />
+                                <small>
+                                    @document.AdminRemarks
+                                </small>
+                            }
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (isStudent &&
+                                        (document == null ||
+                                        document.Status ==
+                                        ApplicationDocumentStatuses.Pending))
+                        {
+                            <form asp-action="Upload"
+                                  method="post"
+                                  enctype="multipart/form-data">
+
+                                <input type="hidden"
+                                       name="applicationId"
+                                       value="@Model.Application.ApplicationId" />
+
+                                <input type="hidden"
+                                       name="requirementId"
+                                       value="@requirement.RequirementId" />
+
+                                <input type="file"
+                                       name="file"
+                                       class="form-control mb-2"
+                                       accept=".pdf,.jpg,.jpeg,.png"
+                                       required />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-primary">
+                                    Upload
+                                </button>
+                            </form>
+                        }
+
+                        @if (isStudent &&
+                                        document != null &&
+                                        document.Status ==
+                                        ApplicationDocumentStatuses.Pending)
+                        {
+                            <form asp-action="Delete"
+                                  method="post"
+                                  class="mt-2">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@document.ApplicationDocumentId" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-danger">
+                                    Delete
+                                </button>
+                            </form>
+                        }
+
+                        @if (isAdmin && document != null)
+                        {
+                            <form asp-action="Review"
+                                  method="post">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@document.ApplicationDocumentId" />
+
+                                <select name="status"
+                                        class="form-select mb-2">
+                                    <option value="Pending">
+                                        Pending
+                                    </option>
+
+                                    <option value="Approved">
+                                        Approved
+                                    </option>
+
+                                    <option value="Rejected">
+                                        Rejected
+                                    </option>
+                                </select>
+
+                                <input type="text"
+                                       name="adminRemarks"
+                                       class="form-control mb-2"
+                                       placeholder="Admin remarks" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-success">
+                                    Save Review
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-controller="Applications"
+   asp-action="Details"
+   asp-route-id="@Model.Application.ApplicationId"
+   class="btn btn-secondary">
+    Back to Application
+</a>
