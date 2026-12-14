@@ -17,10 +17,44 @@
 
 <h1>Scholarships</h1>
 
+@if (isStudent)
+{
+    <div class="mb-3">
+        <a asp-controller="Scholarships"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            All Scholarships
+        </a>
+
+        <a asp-controller="MatchedScholarships"
+           asp-action="Index"
+           class="btn btn-primary">
+            Matched for Me
+        </a>
+    </div>
+}
+
+@if (ViewBag.ProfileMissing == true)
+{
+    <div class="alert alert-info">
+        Complete your student profile to see matched scholarships.
+
+        <a asp-controller="StudentProfiles"
+           asp-action="Index">
+            Go to My Profile
+        </a>
+    </div>
+}
+else if (ViewBag.IsMatched == true && !Model.Any())
+{
+    <p>No matching scholarships found.</p>
+}
+
 @if (isAdmin)
 {
     <p>
-        <a asp-action="Create"
+        <a asp-controller="Scholarships"
+           asp-action="Create"
            class="btn btn-primary">
             Create New Scholarship
         </a>
@@ -34,7 +68,12 @@
             <th>Provider</th>
             <th>Description</th>
             <th>Deadline</th>
-            @if (isAdmin) { <th>Publication Status</th> }
+
+            @if (isAdmin)
+            {
+                <th>Publication Status</th>
+            }
+
             <th>Actions</th>
         </tr>
     </thead>
@@ -42,19 +81,26 @@
     <tbody>
         @foreach (var item in Model)
         {
-            var isSaved =
-            savedScholarshipIds.Contains(
+            var isSaved = savedScholarshipIds.Contains(
             item.ScholarshipId);
 
             <tr>
                 <td>@item.Title</td>
+
                 <td>@item.Provider</td>
+
                 <td>@item.Description</td>
+
                 <td>@item.Deadline.ToShortDateString()</td>
-                @if (isAdmin) { <td>@item.PublicationStatus</td> }
+
+                @if (isAdmin)
+                {
+                    <td>@item.PublicationStatus</td>
+                }
 
                 <td>
-                    <a asp-action="Details"
+                    <a asp-controller="Scholarships"
+                       asp-action="Details"
                        asp-route-id="@item.ScholarshipId">
                         Details
                     </a>
@@ -111,14 +157,16 @@
                     {
                         <span> | </span>
 
-                        <a asp-action="Edit"
+                        <a asp-controller="Scholarships"
+                           asp-action="Edit"
                            asp-route-id="@item.ScholarshipId">
                             Edit
                         </a>
 
                         <span> | </span>
 
-                        <a asp-action="Delete"
+                        <a asp-controller="Scholarships"
+                           asp-action="Delete"
                            asp-route-id="@item.ScholarshipId">
                             Delete
                         </a>
