@@ -1,4 +1,4 @@
-@model ISKOTrack.Models.Scholarship
+@model ISKOTrack.Models.ApplicationSubmissionViewModel
 
 @{
     ViewData["Title"] = "Apply";
@@ -6,17 +6,43 @@
 
 <h1>Apply for Scholarship</h1>
 
-<h4>@Model.Title</h4>
-<p>@Model.Provider</p>
-<p>@Model.Description</p>
+<h4>@Model.Scholarship.Title</h4>
+<p>@Model.Scholarship.Provider</p>
+<p>@Model.Scholarship.Description</p>
 
-<form asp-action="Create" method="post">
+<form asp-action="Create" method="post" enctype="multipart/form-data">
     <input type="hidden"
            name="scholarshipId"
-           value="@Model.ScholarshipId" />
+           value="@Model.Scholarship.ScholarshipId" />
 
-    <div asp-validation-summary="ModelOnly"
-         class="text-danger"></div>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+    @if (Model.Requirements.Count == 0)
+    {
+        <p>No documents are required for this scholarship.</p>
+    }
+    else
+    {
+        <h2 class="h5">Documents</h2>
+        <p>Upload PDF, JPG, or PNG files. The maximum size is 5 MB per file, or less if specified.</p>
+        @for (var i = 0; i < Model.Requirements.Count; i++)
+        {
+            var requirement = Model.Requirements[i];
+            <div class="mb-3">
+                <label for="document-@i" class="form-label">
+                    @requirement.Name @(requirement.IsRequired ? "(Required)" : "(Optional)")
+                </label>
+                <input type="hidden" name="uploads[@i].RequirementId" value="@requirement.RequirementId" />
+                <input id="document-@i" type="file" name="uploads[@i].File"
+                       accept=".pdf,.jpg,.png" class="form-control"
+                       required="@(requirement.IsRequired ? "required" : null)" />
+                @if (!string.IsNullOrWhiteSpace(requirement.AllowedFileTypes))
+                {
+                    <small class="text-muted">Allowed types: @requirement.AllowedFileTypes</small>
+                }
+            </div>
+        }
+    }
 
     <button type="submit" class="btn btn-primary">
         Submit Application
@@ -24,7 +50,7 @@
 
     <a asp-controller="Scholarships"
        asp-action="Details"
-       asp-route-id="@Model.ScholarshipId"
+       asp-route-id="@Model.Scholarship.ScholarshipId"
        class="btn btn-secondary">
         Cancel
     </a>

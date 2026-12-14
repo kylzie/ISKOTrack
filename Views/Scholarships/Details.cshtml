@@ -121,6 +121,10 @@
         {
             <button type="button" class="btn btn-secondary" disabled>Closed</button>
         }
+        else if (ViewBag.AlreadyApplied == true)
+        {
+            <button type="button" class="btn btn-secondary" disabled>Already Applied</button>
+        }
         else
         {
             <a asp-controller="Applications" asp-action="Create"
