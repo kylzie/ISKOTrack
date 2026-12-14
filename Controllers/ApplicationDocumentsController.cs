@@ -1,5 +1,6 @@
 ﻿using ISKOTrack.Data;
 using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -309,6 +310,8 @@ public class ApplicationDocumentsController : Controller
 
         var document = await _context.ApplicationDocuments
             .Include(item => item.Application)
+                .ThenInclude(app => app!.Scholarship)
+            .Include(item => item.Requirement)
             .FirstOrDefaultAsync(item =>
                 item.ApplicationDocumentId == id);
 
@@ -337,8 +340,18 @@ public class ApplicationDocumentsController : Controller
                 });
         }
 
+        adminRemarks = adminRemarks?.Trim();
+        if (adminRemarks?.Length > 1000)
+        {
+            TempData["Error"] = "Remarks can contain up to 1,000 characters.";
+            return RedirectToAction(nameof(Index), new { applicationId = document.ApplicationId });
+        }
+        if (document.Status == normalizedStatus && document.AdminRemarks == adminRemarks)
+            return RedirectToAction(nameof(Index), new { applicationId = document.ApplicationId });
+
         document.Status = normalizedStatus;
         document.AdminRemarks = adminRemarks;
+        await _context.QueueStatusAsync(document.Application, document.Application.Scholarship!.Title, document);
 
         await _context.SaveChangesAsync();
 

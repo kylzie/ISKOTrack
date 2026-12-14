@@ -6,6 +6,11 @@
 
 <h1>Application Details</h1>
 
+@if (TempData["Error"] is string error)
+{
+    <div role="alert" class="alert alert-danger">@error</div>
+}
+
 <dl class="row">
     <dt class="col-sm-3">Scholarship</dt>
     <dd class="col-sm-9">@Model.Scholarship?.Title</dd>
@@ -41,7 +46,7 @@
         <div class="mb-3">
             <label class="form-label">Status</label>
 
-            <select name="status" class="form-select">
+            <select asp-for="Status" class="form-select">
                 <option value="Submitted">Submitted</option>
                 <option value="Under Review">Under Review</option>
                 <option value="Approved">Approved</option>
@@ -54,6 +59,7 @@
             <label class="form-label">Admin Remarks</label>
 
             <textarea name="adminRemarks"
+                  maxlength="1000"
                   class="form-control"
                   rows="4">@Model.AdminRemarks</textarea>
         </div>

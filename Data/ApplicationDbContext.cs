@@ -13,6 +13,10 @@ public class ApplicationDbContext
     {
     }
 
+    public DbSet<AdminApplicationRead> AdminApplicationReads => Set<AdminApplicationRead>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+
     public DbSet<Scholarship> Scholarships { get; set; } = null!;
 
     public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;

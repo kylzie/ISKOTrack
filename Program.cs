@@ -21,6 +21,8 @@ builder.Services. AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService<ISKOTrack.Services.ScholarshipReminders>();
 
 var app = builder.Build();
 

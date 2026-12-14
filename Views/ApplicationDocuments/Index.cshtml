@@ -186,21 +186,16 @@ else
 
                                 <select name="status"
                                         class="form-select mb-2">
-                                    <option value="Pending">
-                                        Pending
-                                    </option>
-
-                                    <option value="Approved">
-                                        Approved
-                                    </option>
-
-                                    <option value="Rejected">
-                                        Rejected
-                                    </option>
+                                    @foreach (var state in new[] { "Pending", "Approved", "Rejected" })
+                                    {
+                                        <option value="@state" selected="@(document.Status == state)">@state</option>
+                                    }
                                 </select>
 
                                 <input type="text"
                                        name="adminRemarks"
+                                       value="@document.AdminRemarks"
+                                       maxlength="1000"
                                        class="form-control mb-2"
                                        placeholder="Admin remarks" />
 

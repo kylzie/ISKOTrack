@@ -1,5 +1,6 @@
 ﻿using ISKOTrack.Data;
 using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -105,6 +106,12 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
+        if (ScholarshipReminders.IsClosed(scholarship.Deadline))
+        {
+            TempData["Error"] = "This scholarship is closed.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var profile = await GetStudentProfileAsync();
 
         if (profile == null)
@@ -143,6 +150,12 @@ public class ApplicationsController : Controller
         if (scholarship == null)
         {
             return NotFound();
+        }
+
+        if (ScholarshipReminders.IsClosed(scholarship.Deadline))
+        {
+            TempData["Error"] = "This scholarship is closed.";
+            return RedirectToAction(nameof(Index));
         }
 
         var profile = await GetStudentProfileAsync();
@@ -189,6 +202,7 @@ public class ApplicationsController : Controller
         });
 
         _context.Applications.Add(application);
+        await _context.QueueStatusAsync(application, scholarship.Title);
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
@@ -208,6 +222,7 @@ public class ApplicationsController : Controller
         }
 
         var application = await _context.Applications
+            .Include(item => item.Scholarship)
             .FirstOrDefaultAsync(item =>
                 item.ApplicationId == id);
 
@@ -217,9 +232,19 @@ public class ApplicationsController : Controller
         }
 
         var newStatus = ApplicationStatuses.Normalize(status);
+        adminRemarks = adminRemarks?.Trim();
+        if (adminRemarks?.Length > 1000 ||
+            (newStatus == ApplicationStatuses.Rejected && string.IsNullOrWhiteSpace(adminRemarks)))
+        {
+            TempData["Error"] = "Enter remarks for a rejection. Remarks can contain up to 1,000 characters.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        if (application.Status == newStatus && application.AdminRemarks == adminRemarks)
+            return RedirectToAction(nameof(Details), new { id });
 
         application.Status = newStatus;
         application.AdminRemarks = adminRemarks;
+        await _context.QueueStatusAsync(application, application.Scholarship!.Title);
 
         _context.ApplicationStatusHistory.Add(
             new ApplicationStatusHistory
