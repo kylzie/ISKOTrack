@@ -12,8 +12,6 @@ namespace ISKOTrack.Controllers;
 [Authorize]
 public class ApplicationDocumentsController : Controller
 {
-    private const long MaximumFileSizeBytes = 5_242_880;
-
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _environment;
@@ -110,7 +108,7 @@ public class ApplicationDocumentsController : Controller
         }
 
         var validationError =
-            ValidateFile(file, requirement);
+            await DocumentValidation.ValidateAsync(file, requirement);
 
         if (validationError != null)
         {
@@ -154,7 +152,7 @@ public class ApplicationDocumentsController : Controller
                     OriginalFileName =
                         Path.GetFileName(file!.FileName),
                     StoredFilePath = savedPath,
-                    ContentType = file.ContentType,
+                    ContentType = DocumentValidation.ContentType(file.FileName),
                     FileSizeBytes = file.Length,
                     UploadedAtUtc = DateTime.UtcNow,
                     Status =
@@ -170,7 +168,7 @@ public class ApplicationDocumentsController : Controller
                 savedPath;
 
             existingDocument.ContentType =
-                file.ContentType;
+                DocumentValidation.ContentType(file.FileName);
 
             existingDocument.FileSizeBytes =
                 file.Length;
@@ -236,6 +234,7 @@ public class ApplicationDocumentsController : Controller
             return NotFound();
         }
 
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
         return PhysicalFile(
             physicalPath,
             document.ContentType,
@@ -386,79 +385,6 @@ public class ApplicationDocumentsController : Controller
 
         return application.StudentProfile != null &&
                application.StudentProfile.UserId == userId;
-    }
-
-    private static string? ValidateFile(
-        IFormFile? file,
-        ScholarshipRequirement requirement)
-    {
-        if (file == null || file.Length == 0)
-        {
-            return "Please select a document.";
-        }
-
-        var extension = Path.GetExtension(
-            file.FileName).ToLowerInvariant();
-
-        var allowedExtensions =
-            ParseAllowedExtensions(
-                requirement.AllowedFileTypes);
-
-        if (!allowedExtensions.Contains(extension))
-        {
-            return "The selected file type is not allowed.";
-        }
-
-        var maximumSize =
-            requirement.MaxFileSizeBytes
-            ?? MaximumFileSizeBytes;
-
-        maximumSize = Math.Min(
-            maximumSize,
-            MaximumFileSizeBytes);
-
-        if (file.Length > maximumSize)
-        {
-            return "The document must not exceed 5 MB.";
-        }
-
-        return null;
-    }
-
-    private static HashSet<string>
-        ParseAllowedExtensions(
-            string? allowedFileTypes)
-    {
-        if (string.IsNullOrWhiteSpace(
-                allowedFileTypes))
-        {
-            return new HashSet<string>(
-                new[]
-                {
-                    ".pdf",
-                    ".jpg",
-                    ".jpeg",
-                    ".png"
-                },
-                StringComparer.OrdinalIgnoreCase);
-        }
-
-        var values = allowedFileTypes
-            .Split(
-                new[] { ',', ';', ' ' },
-                StringSplitOptions.RemoveEmptyEntries)
-            .Select(value =>
-            {
-                var normalized =
-                    value.Trim().ToLowerInvariant();
-
-                return normalized.StartsWith(".")
-                    ? normalized
-                    : "." + normalized;
-            });
-
-        return values.ToHashSet(
-            StringComparer.OrdinalIgnoreCase);
     }
 
     private async Task<string> SaveFileAsync(IFormFile file)

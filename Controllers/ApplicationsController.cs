@@ -201,24 +201,9 @@ public class ApplicationsController : Controller
                 continue;
             }
 
-            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var accepted = new[] { ".pdf", ".jpg", ".png" };
-            var configured = (requirement.AllowedFileTypes ?? "")
-                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(value => value.Trim().TrimStart('.').ToLowerInvariant())
-                .ToHashSet();
-            if (!accepted.Contains(extension) ||
-                (configured.Count > 0 && !configured.Contains(extension.TrimStart('.'))))
-                ModelState.AddModelError("", $"{requirement.Name}: Select an allowed PDF, JPG, or PNG file.");
-
-            long maximum = Math.Min(requirement.MaxFileSizeBytes ?? 5_242_880, 5_242_880);
-            if (file.Length > maximum)
-                ModelState.AddModelError("", $"{requirement.Name}: The file exceeds the allowed size.");
-            if (Path.GetFileName(file.FileName).Length > 255)
-                ModelState.AddModelError("", $"{requirement.Name}: The file name is too long.");
-
-            if (accepted.Contains(extension) && !await HasValidSignature(file, extension))
-                ModelState.AddModelError("", $"{requirement.Name}: The document contents do not match its file type.");
+            var error = await DocumentValidation.ValidateAsync(file, requirement);
+            if (error != null)
+                ModelState.AddModelError("", $"{requirement.Name}: {error}");
         }
 
         if (!ModelState.IsValid)
@@ -263,12 +248,7 @@ public class ApplicationsController : Controller
                     RequirementId = requirement.RequirementId,
                     OriginalFileName = Path.GetFileName(file.FileName),
                     StoredFilePath = "/private-application-documents/" + filename,
-                    ContentType = extension switch
-                    {
-                        ".pdf" => "application/pdf",
-                        ".jpg" => "image/jpeg",
-                        _ => "image/png"
-                    },
+                    ContentType = DocumentValidation.ContentType(file.FileName),
                     FileSizeBytes = file.Length,
                     UploadedAtUtc = DateTime.UtcNow,
                     Status = ApplicationDocumentStatuses.Pending
@@ -349,20 +329,6 @@ public class ApplicationsController : Controller
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Details), new { id });
-    }
-
-    private static async Task<bool> HasValidSignature(IFormFile file, string extension)
-    {
-        await using var stream = file.OpenReadStream();
-        var header = new byte[8];
-        var count = await stream.ReadAtLeastAsync(header, 8, throwOnEndOfStream: false);
-        return extension switch
-        {
-            ".pdf" => count >= 5 && header.AsSpan(0, 5).SequenceEqual("%PDF-"u8),
-            ".jpg" => count >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
-            ".png" => count >= 8 && header.AsSpan().SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
-            _ => false
-        };
     }
 
     private async Task<ApplicationSubmissionViewModel> SubmissionViewModel(Scholarship scholarship)
