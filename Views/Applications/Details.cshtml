@@ -67,3 +67,10 @@
 <br />
 
 <a asp-action="Index">Back to Applications</a>
+
+<a asp-controller="ApplicationDocuments"
+   asp-action="Index"
+   asp-route-applicationId="@Model.ApplicationId"
+   class="btn btn-primary">
+    View Application Documents
+</a>

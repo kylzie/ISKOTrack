@@ -33,6 +33,10 @@ public class ApplicationDbContext
         EligibilityCriteria
     { get; set; } = null!;
 
+    public DbSet<SavedScholarship>
+        SavedScholarships
+    { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

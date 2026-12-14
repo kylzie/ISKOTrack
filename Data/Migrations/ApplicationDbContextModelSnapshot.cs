@@ -56,6 +56,60 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("Announcements");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.ApplicationDocument", b =>
+                {
+                    b.Property<int>("ApplicationDocumentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ApplicationDocumentId"));
+
+                    b.Property<string>("AdminRemarks")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("RequirementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("StoredFilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ApplicationDocumentId");
+
+                    b.HasIndex("RequirementId");
+
+                    b.HasIndex("ApplicationId", "RequirementId")
+                        .IsUnique();
+
+                    b.ToTable("ApplicationDocuments");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.ApplicationStatusHistory", b =>
                 {
                     b.Property<int>("HistoryId")
@@ -204,6 +258,35 @@ namespace ISKOTrack.Data.Migrations
                     b.HasIndex("ScholarshipId");
 
                     b.ToTable("EligibilityCriteria");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
+                {
+                    b.Property<int>("SavedScholarshipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SavedScholarshipId"));
+
+                    b.Property<DateTime>("SavedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ScholarshipId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("SavedScholarshipId");
+
+                    b.HasIndex("ScholarshipId");
+
+                    b.HasIndex("UserId", "ScholarshipId")
+                        .IsUnique();
+
+                    b.ToTable("SavedScholarships");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
@@ -511,6 +594,25 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("PostedByUser");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.ApplicationDocument", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.ScholarshipApplication", "Application")
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ISKOTrack.Models.ScholarshipRequirement", "Requirement")
+                        .WithMany()
+                        .HasForeignKey("RequirementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Requirement");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.ApplicationStatusHistory", b =>
                 {
                     b.HasOne("ISKOTrack.Models.ScholarshipApplication", "Application")
@@ -539,6 +641,25 @@ namespace ISKOTrack.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Scholarship");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
+                        .WithMany()
+                        .HasForeignKey("ScholarshipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ISKOTrack.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Scholarship");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>
