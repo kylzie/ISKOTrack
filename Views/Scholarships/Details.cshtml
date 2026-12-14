@@ -14,6 +14,12 @@
 }
 
 <h1>Scholarship Details</h1>
+@if (Model.ImageId.HasValue)
+                {
+                    <img src="@Url.Action("Photo", "Scholarships", new { id = Model.ScholarshipId })"
+                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:650px;object-fit:contain"
+                         alt="@Model.Title" />
+                }
 
 <div>
     <h4>Scholarship</h4>

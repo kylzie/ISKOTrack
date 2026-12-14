@@ -25,6 +25,12 @@ else
         <div class="card mb-3">
             <div class="card-body">
                 <h4>@item.Title</h4>
+                @if (item.ImageId.HasValue)
+                {
+                    <img src="@Url.Action("Photo", "Announcements", new { id = item.AnnouncementId })"
+                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:360px;object-fit:contain"
+                         alt="@item.Title" />
+                }
 
                 <p>@item.Body</p>
 

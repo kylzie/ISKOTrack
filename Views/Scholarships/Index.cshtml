@@ -85,7 +85,14 @@ else if (ViewBag.IsMatched == true && !Model.Any())
             item.ScholarshipId);
 
             <tr>
-                <td>@item.Title</td>
+                <td>
+                @if (item.ImageId.HasValue)
+                {
+                    <img src="@Url.Action("Photo", "Scholarships", new { id = item.ScholarshipId })"
+                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:90px;max-width:140px;object-fit:contain"
+                         alt="@item.Title" />
+                }
+                @item.Title</td>
 
                 <td>@item.Provider</td>
 

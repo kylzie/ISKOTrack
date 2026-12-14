@@ -52,6 +52,10 @@ namespace ISKOTrack.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("ImageId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("PostedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -66,6 +70,10 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("AnnouncementId");
+
+                    b.HasIndex("ImageId")
+                        .IsUnique()
+                        .HasFilter("[ImageId] IS NOT NULL");
 
                     b.HasIndex("PostedAtUtc");
 
@@ -366,6 +374,21 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("NotificationPreferences");
                 });
 
+            modelBuilder.Entity("ISKOTrack.Models.PostImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PostImages");
+                });
+
             modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
                 {
                     b.Property<int>("SavedScholarshipId")
@@ -409,6 +432,10 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("ImageId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -427,6 +454,10 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.HasKey("ScholarshipId");
+
+                    b.HasIndex("ImageId")
+                        .IsUnique()
+                        .HasFilter("[ImageId] IS NOT NULL");
 
                     b.ToTable("Scholarships");
                 });
@@ -717,6 +748,11 @@ namespace ISKOTrack.Data.Migrations
 
             modelBuilder.Entity("ISKOTrack.Models.Announcement", b =>
                 {
+                    b.HasOne("ISKOTrack.Models.PostImage", null)
+                        .WithOne()
+                        .HasForeignKey("ISKOTrack.Models.Announcement", "ImageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ISKOTrack.Models.ApplicationUser", "PostedByUser")
                         .WithMany()
                         .HasForeignKey("PostedByUserId")
@@ -835,6 +871,14 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("Scholarship");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.PostImage", null)
+                        .WithOne()
+                        .HasForeignKey("ISKOTrack.Models.Scholarship", "ImageId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>
