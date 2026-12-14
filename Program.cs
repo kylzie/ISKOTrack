@@ -23,6 +23,7 @@ builder.Services. AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<ISKOTrack.Services.ScholarshipReminders>();
+builder.Services.AddHostedService<ISKOTrack.Services.LegacyDocumentMigration>();
 
 var app = builder.Build();
 
@@ -80,6 +81,7 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseMiddleware<ISKOTrack.Services.PrivateDocumentAccessMiddleware>();
 app.UseStaticFiles();
 
 app.UseRouting();
