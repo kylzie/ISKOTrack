@@ -4,51 +4,24 @@
     ViewData["Title"] = "Edit";
 }
 
-<h1>Edit</h1>
-
-<h4>StudentProfile</h4>
+<h1>Edit Student Profile</h1>
 <hr />
+@if (!ProfileOptions.Campuses.Contains(Model.Campus) ||
+     !ProfileOptions.Colleges.Contains(Model.College) ||
+     !ProfileOptions.IncomeBrackets.Contains(Model.IncomeBracket) ||
+     Model.YearLevel is < 1 or > 5 || Model.Program?.Length > 100)
+{
+    <div class="alert alert-warning" role="alert">
+        Check the profile values below. Select a current option for each blank dropdown
+        and keep the program name within 100 characters before saving.
+    </div>
+}
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="StudentProfileId" />
-           
-            <div class="form-group">
-                <label asp-for="StudentNumber" class="control-label"></label>
-                <input asp-for="StudentNumber" class="form-control" />
-                <span asp-validation-for="StudentNumber" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Campus" class="control-label"></label>
-                <input asp-for="Campus" class="form-control" />
-                <span asp-validation-for="Campus" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="College" class="control-label"></label>
-                <input asp-for="College" class="form-control" />
-                <span asp-validation-for="College" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Program" class="control-label"></label>
-                <input asp-for="Program" class="form-control" />
-                <span asp-validation-for="Program" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="YearLevel" class="control-label"></label>
-                <input asp-for="YearLevel" class="form-control" />
-                <span asp-validation-for="YearLevel" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Gwa" class="control-label"></label>
-                <input asp-for="Gwa" class="form-control" />
-                <span asp-validation-for="Gwa" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="IncomeBracket" class="control-label"></label>
-                <input asp-for="IncomeBracket" class="form-control" />
-                <span asp-validation-for="IncomeBracket" class="text-danger"></span>
-            </div>
+            <partial name="_Fields" model="Model" />
             <div class="form-group">
                 <input type="submit" value="Save" class="btn btn-primary" />
             </div>

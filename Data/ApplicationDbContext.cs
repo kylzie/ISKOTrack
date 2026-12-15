@@ -49,6 +49,9 @@ public class ApplicationDbContext
     {
         base.OnModelCreating(builder);
 
+        // Keep the existing column width for historical data. Forms allow 100 characters.
+        builder.Entity<StudentProfile>().Property(p => p.Program).HasMaxLength(150);
+
         builder.Entity<Scholarship>().HasOne<PostImage>().WithOne()
             .HasForeignKey<Scholarship>(p => p.ImageId).OnDelete(DeleteBehavior.Restrict);
 
