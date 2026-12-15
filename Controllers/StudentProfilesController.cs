@@ -75,7 +75,29 @@ namespace ISKOTrack.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            return View();
+            var account = await _context.Users.SingleAsync(u => u.Id == userId);
+            ViewBag.NumberLocked = account.RegisteredStudentNumber != null;
+            return View(new StudentProfile { StudentNumber = account.RegisteredStudentNumber ?? "" });
+        }
+
+        private async Task<ApplicationUser> CheckNumberAsync(string userId, StudentProfile profile)
+        {
+            var account = await _context.Users.SingleAsync(u => u.Id == userId);
+            ViewBag.NumberLocked = account.RegisteredStudentNumber != null;
+            if (account.RegisteredStudentNumber is string reserved && reserved != profile.StudentNumber)
+            {
+                profile.StudentNumber = reserved;
+                ModelState.Remove(nameof(StudentProfile.StudentNumber));
+                ModelState.AddModelError(nameof(StudentProfile.StudentNumber),
+                    "Use the student number registered to your account.");
+            }
+            else if (await _context.Users.AnyAsync(u => u.Id != userId &&
+                u.RegisteredStudentNumber == profile.StudentNumber))
+            {
+                ModelState.AddModelError(nameof(StudentProfile.StudentNumber),
+                    "This PUP student number is already registered.");
+            }
+            return account;
         }
 
         [HttpPost]
@@ -103,6 +125,7 @@ namespace ISKOTrack.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            var account = await CheckNumberAsync(userId, profile);
             var duplicateStudentNumber =
                 await _context.StudentProfiles.AnyAsync(item =>
                     item.StudentNumber == profile.StudentNumber);
@@ -119,6 +142,7 @@ namespace ISKOTrack.Controllers
                 return View(profile);
             }
 
+            account.RegisteredStudentNumber ??= profile.StudentNumber;
             _context.StudentProfiles.Add(profile);
             await _context.SaveChangesAsync();
 
@@ -149,6 +173,8 @@ namespace ISKOTrack.Controllers
                 return NotFound();
             }
 
+            ViewBag.NumberLocked = await _context.Users.AnyAsync(u =>
+                u.Id == userId && u.RegisteredStudentNumber != null);
             return View(profile);
         }
 
@@ -184,6 +210,7 @@ namespace ISKOTrack.Controllers
                 return NotFound();
             }
 
+            var account = await CheckNumberAsync(userId, profile);
             var duplicateStudentNumber =
                 await _context.StudentProfiles.AnyAsync(item =>
                     item.StudentNumber == profile.StudentNumber &&
@@ -201,6 +228,7 @@ namespace ISKOTrack.Controllers
                 return View(profile);
             }
 
+            account.RegisteredStudentNumber ??= profile.StudentNumber;
             existingProfile.StudentNumber = profile.StudentNumber;
             existingProfile.Campus = profile.Campus;
             existingProfile.College = profile.College;

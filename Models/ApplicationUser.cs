@@ -16,6 +16,13 @@ namespace ISKOTrack.Models
         [StringLength(100)]
         public string? LastName { get; set; }
 
+        // Self-reported details. Identity.EmailConfirmed applies only to the login email.
+        [StringLength(256)]
+        public string? PupWebmail { get; set; }
+
+        [StringLength(20)]
+        public string? RegisteredStudentNumber { get; set; }
+
         [NotMapped]
         public string FullName
         {

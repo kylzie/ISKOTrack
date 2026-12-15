@@ -227,6 +227,14 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PupWebmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RegisteredStudentNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -246,6 +254,14 @@ namespace ISKOTrack.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.HasIndex("PupWebmail")
+                        .IsUnique()
+                        .HasFilter("[PupWebmail] IS NOT NULL");
+
+                    b.HasIndex("RegisteredStudentNumber")
+                        .IsUnique()
+                        .HasFilter("[RegisteredStudentNumber] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });

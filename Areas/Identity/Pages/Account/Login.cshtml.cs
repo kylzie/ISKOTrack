@@ -40,6 +40,7 @@ public class LoginModel(AccountLookup lookup, EmailCodes codes, SignInManager<Ap
             if (result.RequiresTwoFactor)
                 return RedirectToPage("./LoginWith2fa", new { returnUrl = target, rememberMe = RememberMe });
             if (result.IsLockedOut) return RedirectToPage("./Lockout");
+            codes.Release(EmailCodes.Login, user.Email!);
         }
         ModelState.AddModelError("", "Check your account, password and code. Request a new code if needed.");
         return Page();
