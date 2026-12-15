@@ -58,7 +58,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
 
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
-        public class InputModel
+        public class InputModel : IValidatableObject
         {
             [Required]
             [StringLength(100)]
@@ -76,24 +76,50 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
 
             [Required]
             [EmailAddress]
+            [StringLength(256)]
+            [RegularExpression(@"^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$", ErrorMessage = "Enter a valid email address.")]
             [Display(Name = "Email")]
             public string Email { get; set; }
 
             [Required]
             [StringLength(
                 100,
-                MinimumLength = 6,
+                MinimumLength = 8,
                 ErrorMessage = "The {0} must be between {2} and {1} characters long.")]
             [DataType(DataType.Password)]
             [Display(Name = "Password")]
             public string Password { get; set; }
 
             [DataType(DataType.Password)]
+            [Required]
             [Display(Name = "Confirm password")]
             [Compare(
                 nameof(Password),
                 ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
+
+            public IEnumerable<ValidationResult> Validate(ValidationContext context)
+            {
+                var names = new[] { nameof(FirstName), nameof(MiddleName), nameof(LastName) };
+                var parts = new[] { FirstName, MiddleName, LastName };
+                for (var i = 0; i < parts.Length; i++)
+                {
+                    var part = parts[i];
+                    if (string.IsNullOrWhiteSpace(part)) continue;
+                    if (!part.Any(char.IsLetter) ||
+                        part.Any(c => !char.IsLetter(c) && c is not (' ' or '.' or '-')))
+                        yield return new ValidationResult(
+                            "Use letters, spaces, periods and hyphens only. Include at least one letter.",
+                            new[] { names[i] });
+                }
+                var fullName = string.Join(" ", parts.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()));
+                if (fullName.Length > 100)
+                    yield return new ValidationResult(
+                        "Full name cannot exceed 100 characters, including spaces.", new[] { nameof(LastName) });
+
+                if (!Password.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
+                    yield return new ValidationResult("Include a symbol in your password.", new[] { nameof(Password) });
+            }
         }
 
         public async Task OnGetAsync(string returnUrl = null)
