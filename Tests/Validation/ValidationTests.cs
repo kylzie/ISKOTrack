@@ -101,7 +101,8 @@ public class ValidationTests
     public void RegistrationName(string first, string middle, string last, bool expected)
     {
         var input = new RegisterModel.InputModel {
-            FirstName = first, MiddleName = middle, LastName = last, Email = "test@example.org",
+            FirstName = first, MiddleName = middle, LastName = last, Email = "ana@gmail.com",
+            PupWebmail = "ana@iskolarngbayan.pup.edu.ph", StudentNumber = "2025-12345-MN-0",
             Password = "Example1!", ConfirmPassword = "Example1!"
         };
 
@@ -116,7 +117,8 @@ public class ValidationTests
     {
         var input = new RegisterModel.InputModel {
             FirstName = new string('A', 50), LastName = new string('B', lastLength),
-            Email = "test@example.org", Password = "Example1!", ConfirmPassword = "Example1!"
+            Email = "ana@gmail.com",
+            PupWebmail = "ana@iskolarngbayan.pup.edu.ph", StudentNumber = "2025-12345-MN-0", Password = "Example1!", ConfirmPassword = "Example1!"
         };
 
         var actual = IsValid(input);

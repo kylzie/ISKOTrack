@@ -12,9 +12,14 @@ public sealed class EmailCodes(TimeProvider clock, IEmailSender sender) : IDispo
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 10000 });
     private readonly object gate = new();
     private readonly byte[] key = RandomNumberGenerator.GetBytes(32);
-    private sealed record Challenge(byte[] Hash, DateTimeOffset Created, int Attempts);
+    private sealed record Challenge(byte[] Hash, DateTimeOffset Created, int Attempts, bool Used = false);
     public const string Registration = "registration";
     public const string Login = "login";
+
+    public static bool IsPersonalGmail(string? email) =>
+        email is { Length: <= 256 } && Regex.IsMatch(email,
+            @"\A[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*(?:\+[a-zA-Z0-9._-]+)?@gmail\.com\z",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     public static bool IsStudentEmail(string? email) =>
         email is { Length: <= 256 } && Regex.IsMatch(email,
@@ -61,10 +66,23 @@ public sealed class EmailCodes(TimeProvider clock, IEmailSender sender) : IDispo
         lock (gate)
         {
             if (!cache.TryGetValue<Challenge>(id, out var entry) || entry == null ||
-                entry.Attempts <= 0 || clock.GetUtcNow() - entry.Created >= TimeSpan.FromMinutes(5)) return false;
+                entry.Used || entry.Attempts <= 0 ||
+                clock.GetUtcNow() - entry.Created >= TimeSpan.FromMinutes(5)) return false;
             var ok = code.Length == 6 && CryptographicOperations.FixedTimeEquals(entry.Hash, Hash(code));
-            Save(id, entry with { Attempts = ok ? 0 : entry.Attempts - 1 });
+            Save(id, ok ? entry with { Used = true } : entry with { Attempts = entry.Attempts - 1 });
             return ok;
+        }
+    }
+
+    // Makes a consumed code usable again when the step after it failed (e.g. a wrong password).
+    // The failure still costs one attempt, so a known code cannot be used to guess passwords indefinitely.
+    public void Release(string purpose, string email)
+    {
+        var id = purpose + ":" + email.ToUpperInvariant();
+        lock (gate)
+        {
+            if (cache.TryGetValue<Challenge>(id, out var entry) && entry is { Used: true })
+                Save(id, entry with { Used = false, Attempts = entry.Attempts - 1 });
         }
     }
 

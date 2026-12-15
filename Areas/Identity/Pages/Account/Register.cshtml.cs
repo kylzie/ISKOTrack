@@ -80,8 +80,17 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             [EmailAddress]
             [StringLength(256)]
             [RegularExpression(@"^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$", ErrorMessage = "Enter a valid email address.")]
-            [Display(Name = "Email")]
+            [Display(Name = "Personal Gmail")]
             public string Email { get; set; }
+
+            [Required, EmailAddress, StringLength(256)]
+            [Display(Name = "PUP webmail")]
+            public string PupWebmail { get; set; }
+
+            [Required, StringLength(20)]
+            [RegularExpression(@"^[0-9]{4}-[0-9]{5}-[A-Za-z]{2}-[0-9]$", ErrorMessage = "Use format 2025-04611-MN-0.")]
+            [Display(Name = "PUP student number")]
+            public string StudentNumber { get; set; }
 
             [Required]
             [StringLength(
@@ -148,15 +157,28 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
                 return Page();
             }
 
-            if (!EmailCodes.IsStudentEmail(Input.Email))
-            {
-                ModelState.AddModelError("Input.Email", "Enter your @iskolarngbayan.pup.edu.ph email address.");
-                return Page();
-            }
+            Input.Email = Input.Email.Trim().ToLowerInvariant();
+            var webmail = Input.PupWebmail.Trim().ToLowerInvariant();
+            var number = Input.StudentNumber.Trim().ToUpperInvariant();
+            if (!EmailCodes.IsPersonalGmail(Input.Email))
+                ModelState.AddModelError("Input.Email", "Use your personal @gmail.com address.");
+            if (!EmailCodes.IsStudentEmail(webmail))
+                ModelState.AddModelError("Input.PupWebmail", "Enter your @iskolarngbayan.pup.edu.ph webmail.");
+            if (!ModelState.IsValid) return Page();
 
             if (!_codes.Consume(EmailCodes.Registration, Input.Email, Code))
             {
                 ModelState.AddModelError(nameof(Code), "Invalid or expired code. Request a new code if needed.");
+                return Page();
+            }
+
+            var normalizedWebmail = _userManager.NormalizeEmail(webmail);
+            if (await _context.Users.AnyAsync(u => u.PupWebmail == webmail ||
+                    u.NormalizedEmail == normalizedWebmail || u.RegisteredStudentNumber == number) ||
+                await _context.StudentProfiles.AnyAsync(p => p.StudentNumber == number))
+            {
+                ModelState.AddModelError(string.Empty,
+                    "These student details are already registered. Use your existing account or contact support.");
                 return Page();
             }
 
@@ -178,6 +200,8 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             var user = new ApplicationUser
             {
                 EmailConfirmed = true,
+                RegisteredStudentNumber = number,
+                PupWebmail = webmail,
                 FirstName = firstName,
                 MiddleName = middleName,
                 LastName = lastName
@@ -196,8 +220,16 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
                 Input.Email,
                 CancellationToken.None);
 
-            var createResult =
-                await _userManager.CreateAsync(user, Input.Password);
+            IdentityResult createResult;
+            try
+            {
+                createResult = await _userManager.CreateAsync(user, Input.Password);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+            {
+                ModelState.AddModelError(string.Empty, "This email or student information is already registered.");
+                return Page();
+            }
 
             if (!createResult.Succeeded)
             {

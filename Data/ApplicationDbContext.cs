@@ -49,6 +49,11 @@ public class ApplicationDbContext
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ApplicationUser>().HasIndex(u => u.RegisteredStudentNumber)
+            .IsUnique().HasFilter("[RegisteredStudentNumber] IS NOT NULL");
+        builder.Entity<ApplicationUser>().HasIndex(u => u.PupWebmail)
+            .IsUnique().HasFilter("[PupWebmail] IS NOT NULL");
+
         // Keep the existing column width for historical data. Forms allow 100 characters.
         builder.Entity<StudentProfile>().Property(p => p.Program).HasMaxLength(150);
 

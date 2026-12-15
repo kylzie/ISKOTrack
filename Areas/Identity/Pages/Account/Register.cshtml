@@ -78,13 +78,25 @@
             </div>
 
             <div class="form-floating mb-3">
+                <input asp-for="Input.StudentNumber" class="form-control" placeholder="2025-04611-MN-0" />
+                <label asp-for="Input.StudentNumber"></label>
+                <span asp-validation-for="Input.StudentNumber" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.PupWebmail" class="form-control" autocomplete="off"
+                       placeholder="name@@iskolarngbayan.pup.edu.ph" />
+                <label asp-for="Input.PupWebmail"></label>
+                <span asp-validation-for="Input.PupWebmail" class="text-danger"></span>
+            </div>
+            <p class="form-text">Your PUP webmail is for school records only. Use your personal Gmail for login, one-time codes and password recovery.</p>
+            <div class="form-floating mb-3">
                 <input asp-for="Input.Email"
                        class="form-control"
                        autocomplete="username"
                        aria-required="true"
-                       placeholder="name@iskolarngbayan.pup.edu.ph" />
+                       placeholder="name@gmail.com" />
 
-                <label asp-for="Input.Email">PUP email</label>
+                <label asp-for="Input.Email">Personal Gmail</label>
 
                 <span asp-validation-for="Input.Email"
                       class="text-danger">

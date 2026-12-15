@@ -28,6 +28,11 @@ else
 
         <dt class="col-sm-3">PUP Student Number</dt>
         <dd class="col-sm-9">@Model.Profile.StudentNumber</dd>
+        @if (Model.Profile.User?.PupWebmail is string webmail)
+        {
+            <dt class="col-sm-3">PUP webmail (self-reported)</dt>
+            <dd class="col-sm-9">@webmail</dd>
+        }
 
         <dt class="col-sm-3">Member ID</dt>
         <dd class="col-sm-9">

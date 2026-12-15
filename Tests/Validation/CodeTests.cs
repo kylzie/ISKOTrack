@@ -7,12 +7,14 @@ namespace ISKOTrack.Tests;
 
 public class TestInbox : IEmailSender
 {
+    public string Recipient { get; private set; } = "";
     public string Code { get; private set; } = "";
     public string Subject { get; private set; } = "";
     public string Body { get; private set; } = "";
     public int Sent { get; private set; }
     public Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
+        Recipient = email;
         Subject = subject;
         Body = htmlMessage;
         Code = Regex.Match(htmlMessage, @"[0-9]{6}").Value;
@@ -75,6 +77,25 @@ public class CodeTests
         clock.Now = clock.Now.AddMinutes(1);
         Assert.That(await codes.SendAsync("login", "a"), Is.True);
         clock.Now = clock.Now.AddMinutes(5);
+        Assert.That(codes.Consume("login", "a", inbox.Code), Is.False);
+    }
+
+    [Test]
+    public async Task ReleaseRestoresCodeButCostsAnAttempt()
+    {
+        var inbox = new TestInbox();
+        using var codes = new EmailCodes(TimeProvider.System, inbox);
+        await codes.SendAsync("login", "a");
+
+        codes.Release("login", "a"); // not consumed yet: no effect
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.That(codes.Consume("login", "a", inbox.Code), Is.True);
+            Assert.That(codes.Consume("login", "a", inbox.Code), Is.False);
+            codes.Release("login", "a");
+        }
+        Assert.That(codes.Consume("login", "a", inbox.Code), Is.True);
+        codes.Release("login", "a");
         Assert.That(codes.Consume("login", "a", inbox.Code), Is.False);
     }
 
