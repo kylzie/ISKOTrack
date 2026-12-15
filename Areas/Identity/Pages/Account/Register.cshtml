@@ -5,11 +5,27 @@
     ViewData["Title"] = "Register";
 }
 
-<h1>@ViewData["Title"]</h1>
+@if (Model.AccountType is not ("Student" or "Faculty"))
+{
+    <partial name="_AccountChoice" model='@("Register")' />
+    return;
+}
+<a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Choose another role</a>
+@if (Model.AccountType == "Faculty")
+{
+    <section class="col-lg-7 mt-3">
+        <h1>Faculty access</h1>
+        <p>Faculty accounts are issued by the scholarship office. Contact the office through its official channel and provide your full name, department and institutional email address.</p>
+        <p>Once the office confirms your access, log in using your authorized email. Never share your password or verification code.</p>
+        <a class="btn btn-primary" asp-page="./Login" asp-route-accountType="Faculty" asp-route-returnUrl="@Model.ReturnUrl">Log in as a faculty member</a>
+    </section>
+    return;
+}
+<h1 class="mt-3">Student registration</h1>
 
 <div class="row">
     <div class="col-md-4">
-        <form id="registerForm"
+        <form id="registerForm" asp-route-accountType="Student"
               asp-route-returnUrl="@Model.ReturnUrl"
               method="post">
 
@@ -66,9 +82,9 @@
                        class="form-control"
                        autocomplete="username"
                        aria-required="true"
-                       placeholder="name@example.com" />
+                       placeholder="name@iskolarngbayan.pup.edu.ph" />
 
-                <label asp-for="Input.Email">Email</label>
+                <label asp-for="Input.Email">PUP email</label>
 
                 <span asp-validation-for="Input.Email"
                       class="text-danger">
@@ -106,6 +122,7 @@
                 </span>
             </div>
 
+            <partial name="_Code" model='@("registration")' />
             <button id="registerSubmit"
                     type="submit"
                     class="w-100 btn btn-lg btn-primary">

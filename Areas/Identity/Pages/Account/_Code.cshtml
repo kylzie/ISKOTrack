@@ -1,0 +1,13 @@
+@model string
+<div class="my-3">
+    <label class="form-label" for="Code">One-time code</label>
+    <div class="input-group">
+        <input class="form-control" id="Code" name="Code" inputmode="numeric" maxlength="7" required
+               autocomplete="one-time-code" placeholder="000 000" pattern="[0-9]{3} ?[0-9]{3}" />
+        <button class="btn btn-outline-primary" type="button" id="sendCode" data-purpose="@Model"
+                data-url="@Url.Action("Send", "Verification", new { area = "" })">Send code</button>
+    </div>
+    <span class="text-danger">@Html.ValidationMessage("Code")</span>
+    <div class="form-text" id="codeFeedback" role="status">Check your email for a six-digit code.</div>
+</div>
+<script src="~/js/email-code.js" asp-append-version="true" defer></script>

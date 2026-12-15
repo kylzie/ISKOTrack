@@ -4,18 +4,15 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Text;
-using System.Text.Encodings.Web;
 using System.Threading;
 using System.Threading.Tasks;
 using ISKOTrack.Data;
 using ISKOTrack.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +27,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
         private readonly IUserStore<ApplicationUser> _userStore;
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
-        private readonly IEmailSender _emailSender;
+        private readonly EmailCodes _codes;
 
         public RegisterModel(
             ApplicationDbContext context,
@@ -39,7 +36,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             IUserStore<ApplicationUser> userStore,
             SignInManager<ApplicationUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            EmailCodes codes)
         {
             _context = context;
             _userManager = userManager;
@@ -48,11 +45,16 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             _emailStore = GetEmailStore();
             _signInManager = signInManager;
             _logger = logger;
-            _emailSender = emailSender;
+            _codes = codes;
         }
+
+        public string AccountType => Request.Query["accountType"].ToString();
 
         [BindProperty]
         public InputModel Input { get; set; }
+
+        [BindProperty, Required, StringLength(7)]
+        public string Code { get; set; }
 
         public string ReturnUrl { get; set; }
 
@@ -133,6 +135,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
+            if (AccountType != "Student") return BadRequest();
             returnUrl ??= Url.Content("~/");
             ReturnUrl = returnUrl;
 
@@ -142,6 +145,18 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
 
             if (!ModelState.IsValid)
             {
+                return Page();
+            }
+
+            if (!EmailCodes.IsStudentEmail(Input.Email))
+            {
+                ModelState.AddModelError("Input.Email", "Enter your @iskolarngbayan.pup.edu.ph email address.");
+                return Page();
+            }
+
+            if (!_codes.Consume(EmailCodes.Registration, Input.Email, Code))
+            {
+                ModelState.AddModelError(nameof(Code), "Invalid or expired code. Request a new code if needed.");
                 return Page();
             }
 
@@ -162,6 +177,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
 
             var user = new ApplicationUser
             {
+                EmailConfirmed = true,
                 FirstName = firstName,
                 MiddleName = middleName,
                 LastName = lastName
@@ -215,49 +231,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             _logger.LogInformation(
                 "A new student account was created.");
 
-            var userId = await _userManager.GetUserIdAsync(user);
-
-            var code =
-                await _userManager.GenerateEmailConfirmationTokenAsync(user);
-
-            code = WebEncoders.Base64UrlEncode(
-                Encoding.UTF8.GetBytes(code));
-
-            var callbackUrl = Url.Page(
-                "/Account/ConfirmEmail",
-                pageHandler: null,
-                values: new
-                {
-                    area = "Identity",
-                    userId,
-                    code,
-                    returnUrl
-                },
-                protocol: Request.Scheme);
-
-            await _emailSender.SendEmailAsync(
-                Input.Email,
-                "Confirm your email",
-                $"Please confirm your account by " +
-                $"<a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>" +
-                "clicking here</a>.");
-
-            if (_userManager.Options.SignIn.RequireConfirmedAccount)
-            {
-                return RedirectToPage(
-                    "RegisterConfirmation",
-                    new
-                    {
-                        email = Input.Email,
-                        returnUrl
-                    });
-            }
-
-            await _signInManager.SignInAsync(
-                user,
-                isPersistent: false);
-
-            return LocalRedirect(returnUrl);
+            return RedirectToPage("/Account/Login", new { area = "Identity", registered = true });
         }
 
         private IUserEmailStore<ApplicationUser> GetEmailStore()

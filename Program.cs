@@ -1,3 +1,6 @@
+using ISKOTrack.Services;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using ISKOTrack.Models;
 using ISKOTrack.Data;
 using Microsoft.AspNetCore.Identity;
@@ -18,6 +21,16 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(ISKOTrack.Services.AccountP
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender, RelayEmailSender>();
+builder.Services.AddSingleton<EmailCodes>();
+builder.Services.AddScoped<AccountLookup>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("verification", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<ISKOTrack.Services.ScholarshipReminders>();
 builder.Services.AddHostedService<ISKOTrack.Services.LegacyDocumentMigration>();
@@ -82,6 +95,7 @@ app.UseMiddleware<ISKOTrack.Services.PrivateDocumentAccessMiddleware>();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

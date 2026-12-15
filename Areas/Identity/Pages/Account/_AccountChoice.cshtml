@@ -1,0 +1,19 @@
+@model string
+@{
+    var returnUrl = Context.Request.Query["returnUrl"].ToString();
+    var destination = Model == "Register" ? "./Register" : "./Login";
+}
+<section class="mx-auto my-5 text-center" style="max-width: 42rem" aria-labelledby="role-heading">
+    <p class="text-uppercase fw-semibold text-secondary">@ViewData["Title"]</p>
+    <h1 id="role-heading" class="h2 mb-4">Are you a student or a faculty member?</h1>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6">
+            <a asp-page="@destination" asp-route-accountType="Student" asp-route-returnUrl="@returnUrl"
+               class="btn btn-primary w-100 py-3 fs-5">Student</a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a asp-page="@destination" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl"
+               class="btn btn-outline-primary w-100 py-3 fs-5">Faculty Member</a>
+        </div>
+    </div>
+</section>

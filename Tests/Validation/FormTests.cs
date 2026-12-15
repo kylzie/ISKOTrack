@@ -23,6 +23,15 @@ public class FormTests
     private IServiceScope scope = null!;
     private ApplicationDbContext db = null!;
 
+    private sealed class TestTime : TimeProvider
+    {
+        public DateTimeOffset Now = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+    private readonly TestTime time = new();
+    private TestInbox inbox = null!;
+    private const string StudentEmail = "ana@iskolarngbayan.pup.edu.ph";
+
     [SetUp]
     public async Task Start()
     {
@@ -36,6 +45,11 @@ public class FormTests
         builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(connection));
         builder.Services.AddDefaultIdentity<ApplicationUser>(AccountPolicy.Configure)
             .AddRoles<IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>();
+        inbox = new TestInbox();
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender>(inbox);
+        builder.Services.AddSingleton<TimeProvider>(time);
+        builder.Services.AddSingleton<EmailCodes>();
+        builder.Services.AddScoped<AccountLookup>();
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorPages();
         app = builder.Build();
@@ -75,7 +89,7 @@ public class FormTests
 
     private async Task<int> Post(string uri, Dictionary<string,string> fields)
     {
-        using var page = await client.GetAsync(uri);
+        using var page = await client.GetAsync(uri == "/Verification/Send" ? Register : uri);
         page.EnsureSuccessStatusCode();
         var html = await page.Content.ReadAsStringAsync();
         fields["__RequestVerificationToken"] = Regex.Match(html,
@@ -89,14 +103,126 @@ public class FormTests
         return (int)result.StatusCode;
     }
 
-    private static Dictionary<string,string> Registration(string password) => new()
+    private async Task<Dictionary<string,string>> Registration(string password)
+    {
+        await scope.ServiceProvider.GetRequiredService<EmailCodes>().SendAsync("registration", StudentEmail);
+        return new()
     {
         ["Input.FirstName"] = "Ana", ["Input.LastName"] = "Cruz",
-        ["Input.Email"] = "ana@example.org", ["Input.Password"] = password,
+        ["Input.Email"] = StudentEmail, ["Code"] = inbox.Code, ["Input.Password"] = password,
         ["Input.ConfirmPassword"] = password
     };
 
-    private const string Register = "/Identity/Account/Register";
+    }
+
+    private const string Register = "/Identity/Account/Register?accountType=Student";
+
+    [TestCase("Login")]
+    [TestCase("Register")]
+    public async Task ChooseRoleBeforeCredentials(string page)
+    {
+        var html = await client.GetStringAsync("/Identity/Account/" + page + "?returnUrl=%2FScholarships");
+        Assert.That(html, Does.Contain("Are you a student or a faculty member?"));
+        Assert.That(html, Does.Contain("accountType=Student").And.Contain("accountType=Faculty"));
+        Assert.That(html, Does.Contain("returnUrl="));
+        Assert.That(html, Does.Not.Contain("type=\"password\""));
+    }
+
+    [TestCase("Login", "Student")]
+    [TestCase("Login", "Faculty")]
+    [TestCase("Register", "Student")]
+    public async Task SelectedRoleFlowsToFormAndCodeRequest(string page, string role)
+    {
+        var html = await client.GetStringAsync($"/Identity/Account/{page}?accountType={role}");
+        Assert.That(html, Does.Match($"<form[^>]*action=\"[^\"]*accountType={role}"));
+        Assert.That(html, Does.Contain("Choose another role").And.Contain("Send code"));
+    }
+
+    [Test]
+    public async Task FacultyRegistrationProvidesInstructionsOnly()
+    {
+        var html = await client.GetStringAsync("/Identity/Account/Register?accountType=Faculty");
+        Assert.That(html, Does.Contain("Contact the office").And.Contain("Choose another role"));
+        Assert.That(html, Does.Not.Contain("registerForm"));
+        Assert.That(await Post("/Verification/Send", new() {
+            ["purpose"]="registration", ["identifier"]=StudentEmail, ["accountType"]="Faculty"
+        }), Is.EqualTo(400));
+        Assert.That(inbox.Sent, Is.Zero);
+    }
+
+    [Test]
+    public async Task StudentCannotUseFacultyLogin()
+    {
+        Assert.That(await Post(Register, await Registration("Abcdef1!")), Is.EqualTo(302));
+        await Post("/Verification/Send", new() {
+            ["purpose"]="login", ["accountType"]="Faculty", ["identifier"]=StudentEmail
+        });
+        Assert.That(inbox.Sent, Is.EqualTo(1));
+        await Post("/Verification/Send", new() {
+            ["purpose"]="login", ["accountType"]="Student", ["identifier"]=StudentEmail
+        });
+        Assert.That(inbox.Sent, Is.EqualTo(2));
+        var fields = new Dictionary<string,string> {
+            ["Identifier"]=StudentEmail, ["Password"]="Abcdef1!", ["Code"]=inbox.Code
+        };
+        Assert.That(await Post("/Identity/Account/Login?accountType=Faculty", fields), Is.EqualTo(200));
+        Assert.That(await Post("/Identity/Account/Login?accountType=Student", fields), Is.EqualTo(302));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task VerifyEmailAndLoginOnce(bool byNumber)
+    {
+        var fields = await Registration("Abcdef1!");
+        Assert.That(await Post(Register, fields), Is.EqualTo(302));
+        var student = await db.Users.SingleAsync(u => u.Email == StudentEmail);
+        Assert.That(student.EmailConfirmed, Is.True);
+        db.StudentProfiles.Add(new StudentProfile { UserId = student.Id, StudentNumber = "2025-12345-MN-0" });
+        await db.SaveChangesAsync();
+        var identifier = byNumber ? "2025-12345-MN-0" : StudentEmail;
+        const string login = "/Identity/Account/Login?accountType=Student";
+        var credentials = new Dictionary<string, string> {
+            ["Identifier"] = identifier, ["Password"] = "Abcdef1!", ["Code"] = inbox.Code
+        };
+        Assert.That(await Post(login, credentials), Is.EqualTo(200));
+        Assert.That(await Post("/Verification/Send", new() { ["purpose"]="login", ["accountType"]="Student", ["identifier"]=identifier }), Is.EqualTo(200));
+        Assert.That(inbox.Sent, Is.EqualTo(2));
+        credentials["Code"] = inbox.Code;
+        Assert.That(await Post(login, credentials), Is.EqualTo(302));
+        Assert.That(await Post(login, credentials), Is.EqualTo(200));
+    }
+
+    [Test]
+    public async Task AdminWithConfirmedEmailCanSignInWithCode()
+    {
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var admin = new ApplicationUser { Email = "admin@example.org", UserName = "admin@example.org", EmailConfirmed = true };
+        db.Roles.Add(new IdentityRole("Admin") { NormalizedName = "ADMIN" });
+        await db.SaveChangesAsync();
+        Assert.That((await users.CreateAsync(admin, "AdminTest1!")).Succeeded, Is.True);
+        Assert.That((await users.AddToRoleAsync(admin, "Admin")).Succeeded, Is.True);
+
+        await Post("/Verification/Send", new() { ["purpose"]="login", ["accountType"]="Student", ["identifier"]=admin.Email });
+        Assert.That(inbox.Sent, Is.Zero);
+        await Post("/Verification/Send", new() { ["purpose"]="login", ["accountType"]="Faculty", ["identifier"]=admin.Email });
+        var result = await Post("/Identity/Account/Login?accountType=Faculty", new() {
+            ["Identifier"]=admin.Email, ["Password"]="AdminTest1!", ["Code"]=inbox.Code
+        });
+
+        Assert.That(inbox.Sent, Is.EqualTo(1));
+        Assert.That(result, Is.EqualTo(302));
+    }
+
+    [Test]
+    public async Task RegistrationRequiresPupCode()
+    {
+        var fields = await Registration("Abcdef1!");
+        fields.Remove("Code");
+        Assert.That(await Post(Register, fields), Is.EqualTo(200));
+        Assert.That(await Post("/Verification/Send", new() {
+            ["accountType"]="Student", ["identifier"]="fake@example.org", ["purpose"]="registration" }), Is.EqualTo(400));
+        Assert.That(await db.UserRoles.CountAsync(), Is.Zero);
+    }
 
     [TestCase("Abcd1!x")]
     [TestCase("abcdefgh1!")]
@@ -106,7 +232,7 @@ public class FormTests
     [TestCase("Abcdefg1 ")]
     public async Task RejectWeakPassword(string password)
     {
-        var fields = Registration(password);
+        var fields = await Registration(password);
 
         var result = await Post(Register, fields);
 
@@ -119,7 +245,7 @@ public class FormTests
     [TestCase("Input.LastName", "Cruz4")]
     public async Task RejectInvalidRegistration(string key, string value)
     {
-        var fields = Registration("Abcdef1!");
+        var fields = await Registration("Abcdef1!");
         fields[key] = value;
 
         var result = await Post(Register, fields);
@@ -131,10 +257,13 @@ public class FormTests
     [Test]
     public async Task RegisterOnceAndRejectDuplicateEmail()
     {
-        var fields = Registration("Abcdef1!");
+        var fields = await Registration("Abcdef1!");
 
         var first = await Post(Register, fields);
-        fields["Input.Email"] = "ANA@example.org";
+        fields["Input.Email"] = StudentEmail.ToUpperInvariant();
+        time.Now = time.Now.AddMinutes(1);
+        await scope.ServiceProvider.GetRequiredService<EmailCodes>().SendAsync("registration", StudentEmail);
+        fields["Code"] = inbox.Code;
         var duplicate = await Post(Register, fields);
 
         Assert.That(first, Is.EqualTo(302));
