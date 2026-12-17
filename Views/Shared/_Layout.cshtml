@@ -11,12 +11,17 @@
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="public">
-        <header class="public-head">
+        <header class="public-head" data-menu>
             <a class="brand" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="home" aria-label="ISKOTrack home">
                 <partial name="_Wordmark" model='"sm"' />
                 <span>Polytechnic University<br />of the Philippines</span>
             </a>
-            <nav aria-label="Main">
+            @* Shown on phones only: opens and closes the links below. *@
+            <button type="button" class="menu-toggle" aria-controls="public-menu" aria-expanded="false" data-menu-toggle>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                <span>Menu</span>
+            </button>
+            <nav aria-label="Main" id="public-menu" class="public-menu">
                 <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="home" data-spy="home" class="@(nav == "home" ? "active" : null)">Home</a>
                 <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="about" data-spy="about">About Us</a>
                 <partial name="_LoginPartial" />
