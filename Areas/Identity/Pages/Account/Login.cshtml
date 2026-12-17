@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model LoginModel
 @{
     ViewData["Title"] = "Log in";
@@ -20,7 +20,7 @@
             <partial name="_AuthBrand" />
             @if (faculty)
             {
-                <div class="ask">Need a faculty account?</div>
+                <div class="ask">Need an admin account?</div>
                 <a class="ghost" asp-page="./Register" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl">How to request access</a>
             }
             else
@@ -31,10 +31,10 @@
             <a class="again" asp-page="./Login" asp-route-returnUrl="@returnUrl">Choose another role</a>
         </div>
         <div class="auth-form">
-            <div><span class="tag">@(faculty ? "Faculty login" : "Student login")</span></div>
+            <div><span class="tag">@(faculty ? "Admin login" : "Student login")</span></div>
             <div>
                 <h1>Welcome back!</h1>
-                <div class="sub">@(faculty ? "Use the email address of your authorized faculty account." : "Use your personal Gmail or PUP student number.")</div>
+                <div class="sub">@(faculty ? "Use the email address of your authorized admin account." : "Use your personal Gmail or PUP student number.")</div>
             </div>
 
             @if (Request.Query["registered"] == "true")
@@ -45,7 +45,7 @@
             <form id="account" method="post" asp-route-returnUrl="@returnUrl" asp-route-accountType="@Model.AccountType">
                 <div asp-validation-summary="ModelOnly" class="alert alert-bad" role="alert"></div>
 
-                <label class="field">@(faculty ? "Faculty email" : "Personal Gmail or student number")
+                <label class="field">@(faculty ? "Admin email" : "Personal Gmail or student number")
                     <input type="@(faculty ? "email" : "text")" asp-for="Identifier" autocomplete="username" aria-required="true"
                            placeholder="@(faculty ? "Enter your email" : "name@gmail.com or 2025-04611-MN-0")" />
                     <span asp-validation-for="Identifier" class="field-error"></span>

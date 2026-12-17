@@ -1,4 +1,4 @@
-@model string
+﻿@model string
 @{
     // Model is "Login" or "Register": the page each card continues to.
     var returnUrl = Context.Request.Query["returnUrl"].ToString();
@@ -14,9 +14,9 @@
             <a class="btn" asp-page="@destination" asp-route-accountType="Student" asp-route-returnUrl="@returnUrl">Continue as Student</a>
         </article>
         <article class="role-card">
-            <h2>Faculty Member</h2>
+            <h2>Admin</h2>
             <p>Post scholarships, manage them and see the students who registered.</p>
-            <a class="btn secondary" asp-page="@destination" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl">Continue as Faculty</a>
+            <a class="btn secondary" asp-page="@destination" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl">Continue as Admin</a>
         </article>
     </div>
     @if (Model == "Register")

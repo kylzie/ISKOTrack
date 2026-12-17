@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model RegisterModel
 @{
     ViewData["Title"] = "Register";
@@ -21,11 +21,11 @@
                 <a class="again" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Choose another role</a>
             </div>
             <div class="auth-form">
-                <div><span class="tag">Faculty access</span></div>
-                <div><h1>Faculty accounts</h1></div>
-                <p class="note">Faculty accounts are issued by the scholarship office. Contact the office through its official channel and give your full name, department and institutional email address.</p>
+                <div><span class="tag">Admin access</span></div>
+                <div><h1>Admin accounts</h1></div>
+                <p class="note">Admin accounts are issued by the scholarship office. Contact the office through its official channel and give your full name, department and institutional email address.</p>
                 <p class="note">Once the office confirms your access, log in with your authorized email. Never share your password or one-time code.</p>
-                <a class="btn block" asp-page="./Login" asp-route-accountType="Faculty" asp-route-returnUrl="@Model.ReturnUrl">Log in as a faculty member</a>
+                <a class="btn block" asp-page="./Login" asp-route-accountType="Faculty" asp-route-returnUrl="@Model.ReturnUrl">Log in as an admin</a>
             </div>
         </div>
     </section>

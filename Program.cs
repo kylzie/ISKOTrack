@@ -1,4 +1,4 @@
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
 using ISKOTrack.Data;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Identity;
@@ -67,14 +67,19 @@ if (app.Environment.IsDevelopment())
     }
 
     var adminEmail = app.Configuration["SeedAdminEmail"];
-    var adminPassword = app.Configuration["SeedAdminPassword"] ?? "Admin@12345!";
+    var adminPassword = app.Configuration["SeedAdminPassword"];
 
     if (!string.IsNullOrWhiteSpace(adminEmail))
     {
         var email = adminEmail.Trim();
         var admin = await userManager.FindByEmailAsync(email);
 
-        if (admin == null)
+        if (admin == null && string.IsNullOrWhiteSpace(adminPassword))
+        {
+            app.Logger.LogWarning(
+                "The admin account was not created. Add SeedAdminPassword to User Secrets.");
+        }
+        else if (admin == null)
         {
             admin = new ApplicationUser
             {
@@ -83,7 +88,7 @@ if (app.Environment.IsDevelopment())
                 EmailConfirmed = true
             };
 
-            var createResult = await userManager.CreateAsync(admin, adminPassword);
+            var createResult = await userManager.CreateAsync(admin, adminPassword!);
 
             if (!createResult.Succeeded)
             {
@@ -93,7 +98,7 @@ if (app.Environment.IsDevelopment())
             }
         }
 
-        if (!await userManager.IsInRoleAsync(admin, "Admin"))
+        if (admin != null && !await userManager.IsInRoleAsync(admin, "Admin"))
         {
             var result = await userManager.AddToRoleAsync(admin, "Admin");
 

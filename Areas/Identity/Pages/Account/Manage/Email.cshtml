@@ -1,40 +1,22 @@
 @page
-@model Microsoft.AspNetCore.Identity.UI.V5.Pages.Account.Manage.Internal.EmailModel
+@model ISKOTrack.Areas.Identity.Pages.Account.Manage.EmailModel
 @{
-    ViewData["Title"] = "Manage email";
+    ViewData["Title"] = "Email";
 }
-<partial name="_StatusMessage" model="Model.StatusMessage" />
-<form id="email-form" method="post" class="card">
+<section class="card">
     <h2>Email</h2>
-    <div asp-validation-summary="All" class="alert alert-bad" role="alert"></div>
 
-    <label class="field">Current email
-        <input asp-for="Email" disabled />
-    </label>
-    @if (Model.IsEmailConfirmed)
-    {
-        <div><span class="chip chip-good">Confirmed</span></div>
-    }
-    else
-    {
-        <div class="row">
-            <span class="chip chip-warn">Not confirmed</span>
-            <button id="email-verification" type="submit" asp-page-handler="SendVerificationEmail" class="link-btn">Send verification email</button>
-        </div>
-    }
-
-    <label class="field">New email
-        <input asp-for="Input.NewEmail" type="email" autocomplete="email" maxlength="256" aria-required="true" placeholder="Enter a new email address"
-               data-val-required="Enter your new email address."
-               data-val-regex="@ISKOTrack.Models.FormRules.EmailMessage" data-val-regex-pattern="@ISKOTrack.Models.FormRules.EmailPattern" />
-        <span asp-validation-for="Input.NewEmail" class="field-error"></span>
+    <label class="field">Login email
+        <input value="@Model.Email" readonly />
+        <span class="hint">One-time codes and password resets are sent here.</span>
     </label>
 
-    <div class="form-actions">
-        <button id="change-email-button" type="submit" asp-page-handler="ChangeEmail" class="btn">Change email</button>
-    </div>
-</form>
+    @if (Model.PupWebmail != null)
+    {
+        <label class="field">PUP webmail
+            <input value="@Model.PupWebmail" readonly />
+        </label>
+    }
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+    <p class="note">To change your login email, contact the scholarship office.</p>
+</section>
