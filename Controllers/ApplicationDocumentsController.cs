@@ -1,4 +1,4 @@
-using ISKOTrack.Data;
+﻿using ISKOTrack.Data;
 using ISKOTrack.Models;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -15,18 +15,18 @@ public class ApplicationDocumentsController : Controller
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _environment;
-    private readonly NotificationService _notifications;
+    private readonly IApplicationService _applications;
 
     public ApplicationDocumentsController(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         IWebHostEnvironment environment,
-        NotificationService notifications)
+        IApplicationService applications)
     {
         _context = context;
         _userManager = userManager;
         _environment = environment;
-        _notifications = notifications;
+        _applications = applications;
     }
 
     public async Task<IActionResult> Index(int applicationId)
@@ -326,101 +326,32 @@ public class ApplicationDocumentsController : Controller
             return BadRequest("Invalid document status.");
         }
 
-        var document = await _context.ApplicationDocuments
-            .Include(item => item.Application)
-            .FirstOrDefaultAsync(item =>
-                item.ApplicationDocumentId == id);
+        var applicationId = await _context.ApplicationDocuments
+            .Where(item => item.ApplicationDocumentId == id)
+            .Select(item => item.ApplicationId)
+            .FirstOrDefaultAsync();
 
-        if (document == null ||
-            document.Application == null)
+        var result = await _applications.ReviewDocumentAsync(
+            id,
+            status,
+            adminRemarks,
+            Url.Action(nameof(Index), new { applicationId }));
+
+        if (result.Outcome == ChangeOutcome.NotFound)
         {
             return NotFound();
         }
 
-        adminRemarks = string.IsNullOrWhiteSpace(adminRemarks)
-            ? null
-            : adminRemarks.Trim();
-
-        if (adminRemarks != null && adminRemarks.Length > 1000)
+        if (result.Outcome == ChangeOutcome.Rejected)
         {
-            TempData["Error"] =
-                "Remarks must be 1000 characters or fewer.";
-
-            return RedirectToAction(
-                nameof(Index),
-                new { applicationId = document.ApplicationId });
+            TempData["Error"] = result.Message;
+        }
+        else
+        {
+            TempData["Success"] = "Document marked " + result.Status + ".";
         }
 
-        var normalizedStatus =
-            ApplicationDocumentStatuses.Normalize(status);
-
-        if (normalizedStatus ==
-                ApplicationDocumentStatuses.Rejected &&
-            string.IsNullOrWhiteSpace(adminRemarks))
-        {
-            TempData["Error"] =
-                "Remarks are required when rejecting a document.";
-
-            return RedirectToAction(
-                nameof(Index),
-                new
-                {
-                    applicationId =
-                        document.ApplicationId
-                });
-        }
-
-        var previousStatus = document.Status;
-
-        document.Status = normalizedStatus;
-        document.AdminRemarks = adminRemarks;
-
-        if (normalizedStatus != previousStatus &&
-            normalizedStatus != ApplicationDocumentStatuses.Pending)
-        {
-            var owner = await _context.Applications
-                .AsNoTracking()
-                .Where(item =>
-                    item.ApplicationId == document.ApplicationId)
-                .Select(item => new
-                {
-                    item.StudentProfile!.UserId,
-                    ScholarshipTitle = item.Scholarship!.Title
-                })
-                .FirstOrDefaultAsync();
-
-            var requirementName = await _context.ScholarshipRequirements
-                .AsNoTracking()
-                .Where(item =>
-                    item.RequirementId == document.RequirementId)
-                .Select(item => item.Name)
-                .FirstOrDefaultAsync();
-
-            if (owner != null)
-            {
-                _notifications.DocumentReviewed(
-                    owner.UserId,
-                    requirementName ?? "A document",
-                    owner.ScholarshipTitle,
-                    normalizedStatus,
-                    adminRemarks,
-                    Url.Action(
-                        nameof(Index),
-                        new { applicationId = document.ApplicationId }));
-            }
-        }
-
-        await _context.SaveChangesAsync();
-
-        TempData["Success"] = "Document marked " + normalizedStatus + ".";
-
-        return RedirectToAction(
-            nameof(Index),
-            new
-            {
-                applicationId =
-                    document.ApplicationId
-            });
+        return RedirectToAction(nameof(Index), new { applicationId = result.ApplicationId });
     }
 
     private string CurrentUserId()

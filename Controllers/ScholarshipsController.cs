@@ -1,68 +1,34 @@
-using ISKOTrack.Data;
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 public class ScholarshipsController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IScholarshipService _scholarships;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public ScholarshipsController(
-        ApplicationDbContext context,
+        IScholarshipService scholarships,
         UserManager<ApplicationUser> userManager)
     {
-        _context = context;
+        _scholarships = scholarships;
         _userManager = userManager;
     }
 
     public async Task<IActionResult> Index()
     {
-        var query = _context.Scholarships
-            .AsNoTracking()
-            .AsQueryable();
+        var scholarships = await _scholarships.GetListAsync(
+            includeUnpublished: User.IsInRole("Admin"));
 
-        if (!User.IsInRole("Admin"))
-        {
-            query = query.Where(item =>
-                item.PublicationStatus == PublicationStatuses.Active);
-        }
+        var userId = _userManager.GetUserId(User);
 
-        var scholarships = await query
-            .OrderBy(item => item.Deadline)
-            .ToListAsync();
-
-        if (User.IsInRole("Student"))
-        {
-            var userId = _userManager.GetUserId(User);
-
-            if (userId != null)
-            {
-                var savedIds = await _context.SavedScholarships
-                    .Where(saved =>
-                        saved.UserId == userId)
-                    .Select(saved =>
-                        saved.ScholarshipId)
-                    .ToListAsync();
-
-                ViewBag.SavedScholarshipIds =
-                    savedIds.ToHashSet();
-            }
-            else
-            {
-                ViewBag.SavedScholarshipIds =
-                    new HashSet<int>();
-            }
-        }
-        else
-        {
-            ViewBag.SavedScholarshipIds =
-                new HashSet<int>();
-        }
+        ViewBag.SavedScholarshipIds = User.IsInRole("Student") && userId != null
+            ? await _scholarships.GetSavedIdsAsync(userId)
+            : new HashSet<int>();
 
         return View(scholarships);
     }
@@ -74,24 +40,20 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        var scholarship = await _context.Scholarships
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == id);
+        var scholarship = await _scholarships.FindAsync(id.Value);
 
         if (scholarship == null)
         {
             return NotFound();
         }
 
+        var userId = _userManager.GetUserId(User);
+
+        // Unpublished scholarships are visible to admins and to students who already applied.
         if (!scholarship.IsPublished && !User.IsInRole("Admin"))
         {
-            var userId = _userManager.GetUserId(User);
-
             var applied = userId != null &&
-                await _context.Applications.AnyAsync(application =>
-                    application.ScholarshipId == scholarship.ScholarshipId &&
-                    application.StudentProfile!.UserId == userId);
+                await _scholarships.HasAppliedAsync(scholarship.ScholarshipId, userId);
 
             if (!applied)
             {
@@ -99,22 +61,8 @@ public class ScholarshipsController : Controller
             }
         }
 
-        if (User.IsInRole("Student"))
-        {
-            var userId = _userManager.GetUserId(User);
-
-            ViewBag.IsSaved =
-                userId != null &&
-                await _context.SavedScholarships
-                    .AnyAsync(saved =>
-                        saved.UserId == userId &&
-                        saved.ScholarshipId ==
-                            scholarship.ScholarshipId);
-        }
-        else
-        {
-            ViewBag.IsSaved = false;
-        }
+        ViewBag.IsSaved = User.IsInRole("Student") && userId != null &&
+            await _scholarships.IsSavedAsync(scholarship.ScholarshipId, userId);
 
         return View(scholarship);
     }
@@ -137,8 +85,7 @@ public class ScholarshipsController : Controller
             return View(scholarship);
         }
 
-        _context.Scholarships.Add(scholarship);
-        await _context.SaveChangesAsync();
+        await _scholarships.CreateAsync(scholarship);
 
         return RedirectToAction(nameof(Index));
     }
@@ -151,9 +98,7 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        var scholarship = await _context.Scholarships
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == id);
+        var scholarship = await _scholarships.FindAsync(id.Value);
 
         if (scholarship == null)
         {
@@ -182,38 +127,10 @@ public class ScholarshipsController : Controller
             return View(scholarship);
         }
 
-        var existingScholarship =
-            await _context.Scholarships
-                .FirstOrDefaultAsync(item =>
-                    item.ScholarshipId == id);
-
-        if (existingScholarship == null)
+        if (!await _scholarships.UpdateAsync(id, scholarship))
         {
             return NotFound();
         }
-
-        existingScholarship.Title =
-            scholarship.Title;
-
-        existingScholarship.Provider =
-            scholarship.Provider;
-
-        existingScholarship.Description =
-            scholarship.Description;
-
-        existingScholarship.Deadline =
-            scholarship.Deadline;
-
-        existingScholarship.AwardAmount =
-            scholarship.AwardAmount;
-
-        existingScholarship.OpensAtUtc =
-            scholarship.OpensAtUtc;
-
-        existingScholarship.PublicationStatus =
-            scholarship.PublicationStatus;
-
-        await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
     }
@@ -226,10 +143,7 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        var scholarship = await _context.Scholarships
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == id);
+        var scholarship = await _scholarships.FindAsync(id.Value);
 
         if (scholarship == null)
         {
@@ -243,33 +157,20 @@ public class ScholarshipsController : Controller
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DeleteConfirmed(
-        int id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var scholarship =
-            await _context.Scholarships
-                .FirstOrDefaultAsync(item =>
-                    item.ScholarshipId == id);
-
-        if (scholarship == null)
+        switch (await _scholarships.DeleteAsync(id))
         {
-            return NotFound();
+            case DeleteOutcome.NotFound:
+                return NotFound();
+
+            case DeleteOutcome.HasApplications:
+                TempData["Error"] =
+                    "This scholarship already has applications, so it cannot be deleted. Set it to Inactive instead.";
+                return RedirectToAction(nameof(Edit), new { id });
+
+            default:
+                return RedirectToAction(nameof(Index));
         }
-
-        var hasApplications = await _context.Applications
-            .AnyAsync(application => application.ScholarshipId == id);
-
-        if (hasApplications)
-        {
-            TempData["Error"] =
-                "This scholarship already has applications, so it cannot be deleted. Set it to Inactive instead.";
-
-            return RedirectToAction(nameof(Edit), new { id });
-        }
-
-        _context.Scholarships.Remove(scholarship);
-        await _context.SaveChangesAsync();
-
-        return RedirectToAction(nameof(Index));
     }
 }
