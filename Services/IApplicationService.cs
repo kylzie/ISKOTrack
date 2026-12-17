@@ -35,9 +35,20 @@ public record DocumentReviewResult(
     string? Status = null,
     string? Message = null);
 
+public record ApplicationDetails(
+    ScholarshipApplication Application,
+    List<ApplicationDocument> Documents,
+    List<ScholarshipRequirement> Requirements);
+
 // The rules for applying, cancelling and reviewing scholarship applications.
 public interface IApplicationService
 {
+    // studentUserId = null lists every application (admin); otherwise only that student's.
+    Task<List<ScholarshipApplication>> GetListAsync(string? studentUserId);
+
+    // studentUserId = null lets an admin open any application; a student only sees their own.
+    Task<ApplicationDetails?> GetDetailsAsync(int applicationId, string? studentUserId);
+
     Task<StudentProfile?> GetProfileAsync(string userId);
 
     Task<Scholarship?> GetScholarshipWithRequirementsAsync(int scholarshipId);

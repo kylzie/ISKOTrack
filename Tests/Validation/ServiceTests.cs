@@ -739,3 +739,351 @@ public class EligibilityMatcherTests
         Assert.That(result.Checks, Is.Empty);
     }
 }
+
+[TestFixture]
+public class ApplicationListTests : ServiceTestBase
+{
+    private async Task<(ScholarshipApplication Mine, ScholarshipApplication Theirs)> TwoApplicationsAsync()
+    {
+        var scholarship = await AddScholarshipAsync();
+        await AddProfileAsync();
+        await AddProfileAsync(OtherStudentId, number: "2025-00001-MN-0");
+        var mine = await Applications().ApplyAsync(scholarship.ScholarshipId, StudentId, Today);
+        var theirs = await Applications().ApplyAsync(scholarship.ScholarshipId, OtherStudentId, Today);
+        return (mine.Application!, theirs.Application!);
+    }
+
+    [Test]
+    public async Task List_Student_SeesOnlyOwnApplications()
+    {
+        var (mine, _) = await TwoApplicationsAsync();
+
+        var list = await Applications().GetListAsync(StudentId);
+
+        Assert.That(list.Select(item => item.ApplicationId), Is.EqualTo(new[] { mine.ApplicationId }));
+    }
+
+    [Test]
+    public async Task List_Admin_SeesEveryApplication()
+    {
+        await TwoApplicationsAsync();
+
+        var list = await Applications().GetListAsync(null);
+
+        Assert.That(list, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Details_OwnApplication_IncludesRequirementsAndDocuments()
+    {
+        var (mine, _) = await TwoApplicationsAsync();
+
+        var details = await Applications().GetDetailsAsync(mine.ApplicationId, StudentId);
+
+        Assert.That(details, Is.Not.Null);
+        Assert.That(details!.Application.Scholarship, Is.Not.Null);
+        Assert.That(details.Documents, Is.Empty);
+    }
+
+    [Test]
+    public async Task Details_AnotherStudentsApplication_IsHidden()
+    {
+        var (_, theirs) = await TwoApplicationsAsync();
+
+        var details = await Applications().GetDetailsAsync(theirs.ApplicationId, StudentId);
+
+        Assert.That(details, Is.Null);
+    }
+
+    [Test]
+    public async Task Details_Admin_CanOpenAnyApplication()
+    {
+        var (_, theirs) = await TwoApplicationsAsync();
+
+        var details = await Applications().GetDetailsAsync(theirs.ApplicationId, null);
+
+        Assert.That(details, Is.Not.Null);
+    }
+}
+
+[TestFixture]
+public class StudentProfileServiceTests : ServiceTestBase
+{
+    private StudentProfileService Service() => new(Db);
+
+    private static StudentProfile NewProfile(string number = "2025-04611-MN-0") => new()
+    {
+        StudentNumber = number,
+        Campus = "Taguig",
+        College = "CCIS",
+        Program = "BSIT",
+        YearLevel = 2,
+        Gwa = 1.75m,
+        IncomeBracket = "Below PHP 100,000",
+        EnrollmentStatus = "Enrolled",
+        EnrolledSchoolYear = "2026-2027",
+        EnrolledSemester = "1st Semester"
+    };
+
+    [Test]
+    public async Task Create_SavesProfileWithMemberId()
+    {
+        var profile = NewProfile();
+
+        await Service().CreateAsync(profile, StudentId);
+
+        var saved = await Db.StudentProfiles.SingleAsync();
+        Assert.That(saved.UserId, Is.EqualTo(StudentId));
+        Assert.That(saved.MemberId, Does.StartWith("STU-").And.EndWith(profile.StudentProfileId.ToString("D6")));
+    }
+
+    [Test]
+    public async Task Create_ReservesStudentNumberOnAccount()
+    {
+        await Service().CreateAsync(NewProfile(), StudentId);
+
+        Assert.That(await Service().GetRegisteredNumberAsync(StudentId), Is.EqualTo("2025-04611-MN-0"));
+    }
+
+    [Test]
+    public async Task NumberTaken_ByAnotherProfile_IsTrue()
+    {
+        await AddProfileAsync(OtherStudentId, number: "2025-00001-MN-0");
+
+        Assert.That(await Service().IsNumberTakenAsync("2025-00001-MN-0", StudentId), Is.True);
+    }
+
+    [Test]
+    public async Task NumberTaken_ReservedByAnotherAccount_IsTrue()
+    {
+        var other = await Db.Users.SingleAsync(user => user.Id == OtherStudentId);
+        other.RegisteredStudentNumber = "2025-00001-MN-0";
+        await Db.SaveChangesAsync();
+
+        Assert.That(await Service().IsNumberTakenAsync("2025-00001-MN-0", StudentId), Is.True);
+    }
+
+    [Test]
+    public async Task NumberTaken_OwnProfileWhenEditing_IsFalse()
+    {
+        var profile = await AddProfileAsync();
+
+        var taken = await Service().IsNumberTakenAsync(profile.StudentNumber, StudentId, profile.StudentProfileId);
+
+        Assert.That(taken, Is.False);
+    }
+
+    [Test]
+    public async Task Update_OwnProfile_SavesChanges()
+    {
+        var profile = await AddProfileAsync();
+        var values = NewProfile(profile.StudentNumber);
+        values.Gwa = 1.25m;
+        values.YearLevel = 3;
+
+        var updated = await Service().UpdateAsync(profile.StudentProfileId, StudentId, values);
+
+        Assert.That(updated, Is.True);
+        var saved = await Db.StudentProfiles.AsNoTracking().SingleAsync();
+        Assert.That(saved.Gwa, Is.EqualTo(1.25m));
+        Assert.That(saved.YearLevel, Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task Update_AnotherStudentsProfile_IsRefused()
+    {
+        var profile = await AddProfileAsync(OtherStudentId);
+
+        var updated = await Service().UpdateAsync(profile.StudentProfileId, StudentId, NewProfile());
+
+        Assert.That(updated, Is.False);
+    }
+
+    [Test]
+    public async Task FindOwned_AnotherStudentsProfile_IsNull()
+    {
+        var profile = await AddProfileAsync(OtherStudentId);
+
+        Assert.That(await Service().FindOwnedAsync(profile.StudentProfileId, StudentId), Is.Null);
+    }
+
+    [Test]
+    public async Task Delete_ProfileWithoutApplications_IsRemoved()
+    {
+        var profile = await AddProfileAsync();
+
+        var outcome = await Service().DeleteAsync(profile.StudentProfileId, StudentId);
+
+        Assert.That(outcome, Is.EqualTo(DeleteOutcome.Deleted));
+        Assert.That(await Db.StudentProfiles.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Delete_ProfileWithApplications_IsBlocked()
+    {
+        var scholarship = await AddScholarshipAsync();
+        var profile = await AddProfileAsync();
+        await Applications().ApplyAsync(scholarship.ScholarshipId, StudentId, Today);
+
+        var outcome = await Service().DeleteAsync(profile.StudentProfileId, StudentId);
+
+        Assert.That(outcome, Is.EqualTo(DeleteOutcome.HasApplications));
+        Assert.That(await Db.StudentProfiles.CountAsync(), Is.EqualTo(1));
+    }
+}
+
+[TestFixture]
+public class DocumentServiceTests : ServiceTestBase
+{
+    private string webRoot = null!;
+
+    [SetUp]
+    public void CreateUploadFolder()
+    {
+        webRoot = Path.Combine(Path.GetTempPath(), "iskotrack-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(webRoot);
+    }
+
+    [TearDown]
+    public void DeleteUploadFolder()
+    {
+        if (Directory.Exists(webRoot))
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
+
+    private LocalFileStore Files() => new(webRoot);
+
+    private DocumentService Service() => new(Db, Files());
+
+    private static readonly byte[] Pdf = { 0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x37 };
+
+    private static IFormFile PdfFile(string name = "grades.pdf") =>
+        new FormFile(new MemoryStream(Pdf), 0, Pdf.Length, "file", name);
+
+    private async Task<(ScholarshipApplication Application, int RequirementId)> ApplicationWithRequirementAsync()
+    {
+        var scholarship = await AddScholarshipAsync(requirements: 1);
+        await AddProfileAsync();
+        var applied = await Applications().ApplyAsync(scholarship.ScholarshipId, StudentId, Today);
+        var application = (await Service().GetApplicationAsync(applied.Application!.ApplicationId))!;
+        return (application, scholarship.Requirements.First().RequirementId);
+    }
+
+    [Test]
+    public async Task Upload_ValidPdf_SavesFileAndRecord()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+
+        var result = await Service().UploadAsync(application, requirementId, PdfFile());
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Changed));
+        var document = await Db.ApplicationDocuments.SingleAsync();
+        Assert.That(document.Status, Is.EqualTo(ApplicationDocumentStatuses.Pending));
+        Assert.That(document.OriginalFileName, Is.EqualTo("grades.pdf"));
+        Assert.That(System.IO.File.Exists(Files().GetPhysicalPath(document.StoredFilePath)), Is.True);
+    }
+
+    [Test]
+    public async Task Upload_Again_ReplacesOldFile()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        await Service().UploadAsync(application, requirementId, PdfFile("first.pdf"));
+        var firstPath = Files().GetPhysicalPath((await Db.ApplicationDocuments.AsNoTracking().SingleAsync()).StoredFilePath);
+
+        await Service().UploadAsync(application, requirementId, PdfFile("second.pdf"));
+
+        var document = await Db.ApplicationDocuments.AsNoTracking().SingleAsync();
+        Assert.That(document.OriginalFileName, Is.EqualTo("second.pdf"));
+        Assert.That(System.IO.File.Exists(firstPath), Is.False);
+    }
+
+    [Test]
+    public async Task Upload_RequirementFromAnotherScholarship_IsNotFound()
+    {
+        var (application, _) = await ApplicationWithRequirementAsync();
+        var other = await AddScholarshipAsync(requirements: 1);
+
+        var result = await Service().UploadAsync(application, other.Requirements.First().RequirementId, PdfFile());
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.NotFound));
+    }
+
+    [Test]
+    public async Task Upload_AfterApplicationReviewed_IsRejected()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        await Applications().UpdateStatusAsync(
+            application.ApplicationId, ApplicationStatuses.UnderReview, null, AdminId, null);
+        var reloaded = (await Service().GetApplicationAsync(application.ApplicationId))!;
+
+        var result = await Service().UploadAsync(reloaded, requirementId, PdfFile());
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Rejected));
+        Assert.That(result.Message, Does.Contain("Pending"));
+    }
+
+    [Test]
+    public async Task Upload_FakePdf_IsRejectedAndNothingSaved()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        var fake = new FormFile(new MemoryStream("not a pdf"u8.ToArray()), 0, 9, "file", "grades.pdf");
+
+        var result = await Service().UploadAsync(application, requirementId, fake);
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Rejected));
+        Assert.That(await Db.ApplicationDocuments.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Upload_ApprovedDocument_CannotBeReplaced()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        await Service().UploadAsync(application, requirementId, PdfFile());
+        var document = await Db.ApplicationDocuments.SingleAsync();
+        document.Status = ApplicationDocumentStatuses.Approved;
+        await Db.SaveChangesAsync();
+
+        var result = await Service().UploadAsync(application, requirementId, PdfFile("new.pdf"));
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Rejected));
+        Assert.That(result.Message, Does.Contain("can no longer be replaced"));
+    }
+
+    [Test]
+    public async Task Delete_PendingDocument_RemovesRecordAndFile()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        await Service().UploadAsync(application, requirementId, PdfFile());
+        var document = (await Service().GetDocumentAsync((await Db.ApplicationDocuments.SingleAsync()).ApplicationDocumentId))!;
+        var path = Files().GetPhysicalPath(document.StoredFilePath);
+
+        var result = await Service().DeleteAsync(document);
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Changed));
+        Assert.That(await Db.ApplicationDocuments.CountAsync(), Is.Zero);
+        Assert.That(System.IO.File.Exists(path), Is.False);
+    }
+
+    [Test]
+    public async Task Delete_ApprovedDocument_IsRejected()
+    {
+        var (application, requirementId) = await ApplicationWithRequirementAsync();
+        await Service().UploadAsync(application, requirementId, PdfFile());
+        var document = (await Service().GetDocumentAsync((await Db.ApplicationDocuments.SingleAsync()).ApplicationDocumentId))!;
+        document.Status = ApplicationDocumentStatuses.Approved;
+        await Db.SaveChangesAsync();
+
+        var result = await Service().DeleteAsync(document);
+
+        Assert.That(result.Outcome, Is.EqualTo(ChangeOutcome.Rejected));
+        Assert.That(await Db.ApplicationDocuments.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void FileStore_PathOutsideUploadFolder_IsRefused()
+    {
+        Assert.That(Files().GetPhysicalPath("/../../secret.txt"), Is.Null);
+    }
+}

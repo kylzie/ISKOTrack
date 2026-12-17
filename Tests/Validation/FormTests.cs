@@ -55,6 +55,9 @@ public class FormTests
         builder.Services.AddScoped<NotificationService>(); // used by the notification bell
         builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
         builder.Services.AddScoped<IApplicationService, ApplicationService>();
+        builder.Services.AddScoped<IStudentProfileService, StudentProfileService>();
+        builder.Services.AddScoped<IDocumentService, DocumentService>();
+        builder.Services.AddScoped<IFileStore, LocalFileStore>();
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorPages();
         app = builder.Build();

@@ -1,43 +1,32 @@
-﻿using ISKOTrack.Data;
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 [Authorize]
 public class ApplicationDocumentsController : Controller
 {
-    private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IWebHostEnvironment _environment;
+    private readonly IDocumentService _documents;
     private readonly IApplicationService _applications;
 
     public ApplicationDocumentsController(
-        ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
-        IWebHostEnvironment environment,
+        IDocumentService documents,
         IApplicationService applications)
     {
-        _context = context;
         _userManager = userManager;
-        _environment = environment;
+        _documents = documents;
         _applications = applications;
     }
 
     public async Task<IActionResult> Index(int applicationId)
     {
-        var application = await _context.Applications
-            .AsNoTracking()
-            .Include(item => item.Scholarship)
-            .Include(item => item.StudentProfile)
-            .ThenInclude(profile => profile!.User)
-            .FirstOrDefaultAsync(item =>
-                item.ApplicationId == applicationId);
+        var application = await _documents.GetApplicationAsync(applicationId);
 
         if (application == null)
         {
@@ -49,30 +38,7 @@ public class ApplicationDocumentsController : Controller
             return Forbid();
         }
 
-        var requirements = await _context.ScholarshipRequirements
-            .AsNoTracking()
-            .Where(requirement =>
-                requirement.ScholarshipId ==
-                application.ScholarshipId)
-            .OrderBy(requirement => requirement.Name)
-            .ToListAsync();
-
-        var documents = await _context.ApplicationDocuments
-            .AsNoTracking()
-            .Include(document => document.Requirement)
-            .Where(document =>
-                document.ApplicationId == applicationId)
-            .OrderBy(document => document.Requirement!.Name)
-            .ToListAsync();
-
-        var model = new ApplicationDocumentsViewModel
-        {
-            Application = application,
-            Requirements = requirements,
-            Documents = documents
-        };
-
-        return View(model);
+        return View(await _documents.GetDocumentsPageAsync(application));
     }
 
     [HttpPost]
@@ -84,10 +50,7 @@ public class ApplicationDocumentsController : Controller
         int requirementId,
         IFormFile? file)
     {
-        var application = await _context.Applications
-            .Include(item => item.StudentProfile)
-            .FirstOrDefaultAsync(item =>
-                item.ApplicationId == applicationId);
+        var application = await _documents.GetApplicationAsync(applicationId);
 
         if (application == null)
         {
@@ -99,139 +62,31 @@ public class ApplicationDocumentsController : Controller
             return Forbid();
         }
 
-        var requirement =
-            await _context.ScholarshipRequirements
-                .FirstOrDefaultAsync(item =>
-                    item.RequirementId == requirementId &&
-                    item.ScholarshipId ==
-                        application.ScholarshipId);
+        var result = await _documents.UploadAsync(application, requirementId, file);
 
-        if (requirement == null)
+        switch (result.Outcome)
         {
-            return NotFound();
+            case ChangeOutcome.NotFound:
+                return NotFound();
+
+            case ChangeOutcome.Rejected:
+                TempData["Error"] = result.Message;
+                break;
+
+            default:
+                TempData["Success"] = "Document uploaded successfully.";
+                break;
         }
 
-        if (!application.IsPending)
-        {
-            TempData["Error"] =
-                "Documents can only be changed while the application is Pending.";
-
-            return RedirectToAction(
-                nameof(Index),
-                new { applicationId });
-        }
-
-        var validationError =
-            await UploadRules.ValidateAsync(file, requirement);
-
-        if (validationError != null)
-        {
-            TempData["Error"] = validationError;
-
-            return RedirectToAction(
-                nameof(Index),
-                new { applicationId });
-        }
-
-        var existingDocument =
-            await _context.ApplicationDocuments
-                .FirstOrDefaultAsync(document =>
-                    document.ApplicationId == applicationId &&
-                    document.RequirementId == requirementId);
-
-        if (existingDocument != null &&
-            existingDocument.Status !=
-                ApplicationDocumentStatuses.Pending)
-        {
-            TempData["Error"] =
-                "This document can no longer be replaced.";
-
-            return RedirectToAction(
-                nameof(Index),
-                new { applicationId });
-        }
-
-        var savedPath = await SaveFileAsync(
-            file!,
-            applicationId);
-
-        var oldPath =
-            existingDocument?.StoredFilePath;
-
-        if (existingDocument == null)
-        {
-            _context.ApplicationDocuments.Add(
-                new ApplicationDocument
-                {
-                    ApplicationId = applicationId,
-                    RequirementId = requirementId,
-                    OriginalFileName =
-                        Path.GetFileName(file!.FileName),
-                    StoredFilePath = savedPath,
-                    ContentType =
-                        UploadRules.ContentTypeFor(file.FileName),
-                    FileSizeBytes = file.Length,
-                    UploadedAtUtc = DateTime.UtcNow,
-                    Status =
-                        ApplicationDocumentStatuses.Pending
-                });
-        }
-        else
-        {
-            existingDocument.OriginalFileName =
-                Path.GetFileName(file!.FileName);
-
-            existingDocument.StoredFilePath =
-                savedPath;
-
-            existingDocument.ContentType =
-                UploadRules.ContentTypeFor(file.FileName);
-
-            existingDocument.FileSizeBytes =
-                file.Length;
-
-            existingDocument.UploadedAtUtc =
-                DateTime.UtcNow;
-
-            existingDocument.Status =
-                ApplicationDocumentStatuses.Pending;
-
-            existingDocument.AdminRemarks = null;
-        }
-
-        try
-        {
-            await _context.SaveChangesAsync();
-
-            DeleteStoredFile(oldPath);
-
-            TempData["Success"] =
-                "Document uploaded successfully.";
-        }
-        catch
-        {
-            DeleteStoredFile(savedPath);
-            throw;
-        }
-
-        return RedirectToAction(
-            nameof(Index),
-            new { applicationId });
+        return RedirectToAction(nameof(Index), new { applicationId });
     }
 
     [HttpGet]
     public async Task<IActionResult> Download(int id, bool preview = false)
     {
-        var document = await _context.ApplicationDocuments
-            .AsNoTracking()
-            .Include(item => item.Application)
-            .ThenInclude(application =>
-                application!.StudentProfile)
-            .FirstOrDefaultAsync(item =>
-                item.ApplicationDocumentId == id);
+        var document = await _documents.GetDocumentAsync(id);
 
-        if (document == null ||
-            document.Application == null)
+        if (document == null || document.Application == null)
         {
             return NotFound();
         }
@@ -241,12 +96,9 @@ public class ApplicationDocumentsController : Controller
             return Forbid();
         }
 
-        var physicalPath =
-            GetPhysicalFilePath(
-                document.StoredFilePath);
+        var physicalPath = _documents.GetPhysicalPath(document);
 
-        if (physicalPath == null ||
-            !System.IO.File.Exists(physicalPath))
+        if (physicalPath == null || !System.IO.File.Exists(physicalPath))
         {
             return NotFound();
         }
@@ -255,10 +107,7 @@ public class ApplicationDocumentsController : Controller
 
         return preview
             ? PhysicalFile(physicalPath, document.ContentType)
-            : PhysicalFile(
-                physicalPath,
-                document.ContentType,
-                document.OriginalFileName);
+            : PhysicalFile(physicalPath, document.ContentType, document.OriginalFileName);
     }
 
     [HttpPost]
@@ -266,15 +115,9 @@ public class ApplicationDocumentsController : Controller
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> Delete(int id)
     {
-        var document = await _context.ApplicationDocuments
-            .Include(item => item.Application)
-            .ThenInclude(application =>
-                application!.StudentProfile)
-            .FirstOrDefaultAsync(item =>
-                item.ApplicationDocumentId == id);
+        var document = await _documents.GetDocumentAsync(id);
 
-        if (document == null ||
-            document.Application == null)
+        if (document == null || document.Application == null)
         {
             return NotFound();
         }
@@ -284,33 +127,15 @@ public class ApplicationDocumentsController : Controller
             return Forbid();
         }
 
-        if (document.Status !=
-                ApplicationDocumentStatuses.Pending ||
-            !document.Application.IsPending)
-        {
-            TempData["Error"] =
-                "Only pending documents of a pending application can be deleted.";
+        var applicationId = document.ApplicationId;
+        var result = await _documents.DeleteAsync(document);
 
-            return RedirectToAction(
-                nameof(Index),
-                new
-                {
-                    applicationId =
-                        document.ApplicationId
-                });
+        if (result.Outcome == ChangeOutcome.Rejected)
+        {
+            TempData["Error"] = result.Message;
         }
 
-        var applicationId = document.ApplicationId;
-        var storedPath = document.StoredFilePath;
-
-        _context.ApplicationDocuments.Remove(document);
-        await _context.SaveChangesAsync();
-
-        DeleteStoredFile(storedPath);
-
-        return RedirectToAction(
-            nameof(Index),
-            new { applicationId });
+        return RedirectToAction(nameof(Index), new { applicationId });
     }
 
     [HttpPost]
@@ -326,10 +151,12 @@ public class ApplicationDocumentsController : Controller
             return BadRequest("Invalid document status.");
         }
 
-        var applicationId = await _context.ApplicationDocuments
-            .Where(item => item.ApplicationDocumentId == id)
-            .Select(item => item.ApplicationId)
-            .FirstOrDefaultAsync();
+        var applicationId = await _documents.GetApplicationIdAsync(id);
+
+        if (applicationId == null)
+        {
+            return NotFound();
+        }
 
         var result = await _applications.ReviewDocumentAsync(
             id,
@@ -357,12 +184,11 @@ public class ApplicationDocumentsController : Controller
     private string CurrentUserId()
     {
         return _userManager.GetUserId(User)
-            ?? throw new InvalidOperationException(
-                "Current user was not found.");
+            ?? throw new InvalidOperationException("Current user was not found.");
     }
 
-    private bool CanViewApplication(
-        ScholarshipApplication application)
+    // Admins can open any application; students only their own.
+    private bool CanViewApplication(ScholarshipApplication application)
     {
         if (User.IsInRole("Admin"))
         {
@@ -374,94 +200,7 @@ public class ApplicationDocumentsController : Controller
             return false;
         }
 
-        var userId = CurrentUserId();
-
         return application.StudentProfile != null &&
-               application.StudentProfile.UserId == userId;
-    }
-
-    private async Task<string> SaveFileAsync(
-        IFormFile file,
-        int applicationId)
-    {
-        var webRoot =
-            _environment.WebRootPath;
-
-        var folder = Path.Combine(
-            webRoot,
-            "uploads",
-            "application-documents",
-            applicationId.ToString());
-
-        Directory.CreateDirectory(folder);
-
-        var extension = Path.GetExtension(
-            file.FileName).ToLowerInvariant();
-
-        var fileName =
-            $"{Guid.NewGuid():N}{extension}";
-
-        var physicalPath =
-            Path.Combine(folder, fileName);
-
-        await using var stream =
-            new FileStream(
-                physicalPath,
-                FileMode.Create);
-
-        await file.CopyToAsync(stream);
-
-        return $"/uploads/application-documents/" +
-               $"{applicationId}/{fileName}";
-    }
-
-    private string? GetPhysicalFilePath(
-        string storedFilePath)
-    {
-        var webRoot =
-            Path.GetFullPath(
-                _environment.WebRootPath +
-                Path.DirectorySeparatorChar);
-
-        var relativePath =
-            storedFilePath
-                .TrimStart('/')
-                .Replace(
-                    '/',
-                    Path.DirectorySeparatorChar);
-
-        var physicalPath =
-            Path.GetFullPath(
-                Path.Combine(
-                    _environment.WebRootPath,
-                    relativePath));
-
-        if (!physicalPath.StartsWith(
-                webRoot,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        return physicalPath;
-    }
-
-    private void DeleteStoredFile(
-        string? storedFilePath)
-    {
-        if (string.IsNullOrWhiteSpace(
-                storedFilePath))
-        {
-            return;
-        }
-
-        var physicalPath =
-            GetPhysicalFilePath(storedFilePath);
-
-        if (physicalPath != null &&
-            System.IO.File.Exists(physicalPath))
-        {
-            System.IO.File.Delete(physicalPath);
-        }
+               application.StudentProfile.UserId == CurrentUserId();
     }
 }
