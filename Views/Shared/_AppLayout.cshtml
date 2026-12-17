@@ -25,7 +25,7 @@
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="app">
-        <aside class="sidebar @(isAdmin ? "admin" : null)">
+        <aside class="sidebar @(isAdmin ? "admin" : null)" data-menu>
             <div class="side-top">
                 <a class="brand" asp-area="" asp-controller="Dashboard" asp-action="Index" aria-label="ISKOTrack dashboard">
                     <partial name="_Wordmark" model='"sm"' />

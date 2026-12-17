@@ -109,8 +109,13 @@ public class FormTests
         request.Headers.Add("Cookie", page.Headers.GetValues("Set-Cookie")
             .First(v => v.Contains("Antiforgery")).Split(';')[0]);
         using var result = await client.SendAsync(request);
+        lastLocation = result.Headers.Location?.ToString();
+        lastCookies = result.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies.ToList() : new();
         return (int)result.StatusCode;
     }
+
+    private string? lastLocation;
+    private List<string> lastCookies = new();
 
     private async Task<Dictionary<string,string>> Registration(string password)
     {
@@ -303,6 +308,18 @@ public class FormTests
         Assert.That(first, Is.EqualTo(302));
         Assert.That(duplicate, Is.EqualTo(200));
         Assert.That(await db.UserRoles.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RegistrationSignsInAndOpensStudentDashboard()
+    {
+        var fields = await Registration("Abcdef1!");
+
+        var result = await Post(Register, fields);
+
+        Assert.That(result, Is.EqualTo(302));
+        Assert.That(lastLocation, Is.EqualTo("/Dashboard"));
+        Assert.That(lastCookies, Has.Some.Contains(".AspNetCore.Identity.Application"));
     }
 
     private async Task<StudentProfile> AddOwnProfileAsync()

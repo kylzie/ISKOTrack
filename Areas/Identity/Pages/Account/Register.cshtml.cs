@@ -267,7 +267,11 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             _logger.LogInformation(
                 "A new student account was created.");
 
-            return RedirectToPage("/Account/Login", new { area = "Identity", registered = true });
+            // The Gmail code already proved the student owns this address, so sign them in
+            // and take them straight to their dashboard instead of asking them to log in again.
+            await _signInManager.SignInAsync(user, isPersistent: false);
+
+            return RedirectToAction("Index", "Dashboard", new { area = "" });
         }
 
         private IUserEmailStore<ApplicationUser> GetEmailStore()

@@ -3,12 +3,12 @@
 
   document.documentElement.classList.add('js');
 
-  // Phone menu: the Menu button opens and closes the sidebar links.
+  // Phone menu: the Menu button opens and closes the links in its header or sidebar.
   document.querySelectorAll('[data-menu-toggle]').forEach(function (button) {
-    var sidebar = button.closest('.sidebar');
-    if (!sidebar) return;
+    var menu = button.closest('[data-menu]');
+    if (!menu) return;
     button.addEventListener('click', function () {
-      var open = sidebar.classList.toggle('open');
+      var open = menu.classList.toggle('open');
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   });
