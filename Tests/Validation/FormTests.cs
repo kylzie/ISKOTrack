@@ -53,6 +53,8 @@ public class FormTests
         builder.Services.AddScoped<AccountLookup>();
         builder.Services.AddMemoryCache();
         builder.Services.AddScoped<NotificationService>(); // used by the notification bell
+        builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
+        builder.Services.AddScoped<IApplicationService, ApplicationService>();
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorPages();
         app = builder.Build();

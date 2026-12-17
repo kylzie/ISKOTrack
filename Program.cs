@@ -23,6 +23,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(AccountPolicy.Configure)
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
+builder.Services.AddScoped<IApplicationService, ApplicationService>();
 
 // One-time codes for registration and login (sent through the Smtp settings in User Secrets)
 builder.Services.AddSingleton(TimeProvider.System);
