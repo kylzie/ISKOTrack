@@ -1,0 +1,15 @@
+@model string
+@* Model is the code purpose: "login" or "registration". The button calls VerificationController.Send. *@
+<div class="field">
+    <label class="lbl" for="Code">One-time code <span class="req" aria-hidden="true">*</span></label>
+    <div class="code-row">
+        <input id="Code" name="Code" inputmode="numeric" maxlength="7" required aria-required="true"
+               autocomplete="one-time-code" placeholder="000 000" pattern="[0-9]{3} ?[0-9]{3}" />
+        <button class="btn secondary" type="button" id="sendCode" data-purpose="@Model"
+                data-account-type="@Context.Request.Query["accountType"]"
+                data-url="@Url.Action("Send", "Verification", new { area = "" })">Send code</button>
+    </div>
+    <span class="field-error">@Html.ValidationMessage("Code")</span>
+    <span class="hint" id="codeFeedback" role="status">@(Model == "registration" ? "Select Send code to receive a six-digit code in your personal Gmail." : "Select Send code, then check your registered email for a six-digit code.")</span>
+</div>
+<script src="~/js/email-code.js" asp-append-version="true" defer></script>

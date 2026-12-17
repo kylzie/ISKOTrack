@@ -1,185 +1,158 @@
 @model IEnumerable<ISKOTrack.Models.Scholarship>
-
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> Users
+@inject ISKOTrack.Data.ApplicationDbContext Db
 @{
-    ViewData["Title"] = "Scholarships";
-
     var isAdmin = User.IsInRole("Admin");
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    Layout = signedIn ? "_AppLayout" : "_Layout";
+    ViewData["Title"] = isAdmin ? "Scholarship Management" : "Scholarships";
+    ViewData["PageTitle"] = ViewData["Title"];
+    ViewData["Active"] = "scholarships";
+    ViewData["Nav"] = "scholarships";
+
+    var today = DateTime.Today;
+    var list = Model.OrderBy(s => s.Deadline.Date < today ? 1 : 0).ThenBy(s => s.Deadline).ToList();
+
     var isStudent = User.IsInRole("Student");
-
-    var savedScholarshipIds =
-        ViewBag.SavedScholarshipIds
-        as System.Collections.Generic.HashSet<int>
-        ?? new System.Collections.Generic.HashSet<int>();
-
-    var currentUrl =
-        $"{Context.Request.Path}{Context.Request.QueryString}";
+    var savedIds = ViewBag.SavedScholarshipIds as HashSet<int> ?? new HashSet<int>();
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+    var savedVisible = list.Count(item => savedIds.Contains(item.ScholarshipId));
+    var matches = new StudentMatches();
+    if (isStudent)
+    {
+        matches = await EligibilityMatcher.LoadAsync(Db, Users.GetUserId(User), list.Select(item => item.ScholarshipId));
+    }
+}
+@if (!signedIn)
+{
+    <h1 class="page-title">Scholarships</h1>
 }
 
-<h1>Scholarships</h1>
-
-@if (isStudent)
+@if (list.Count == 0)
 {
-    <div class="mb-3">
-        <a asp-controller="Scholarships"
-           asp-action="Index"
-           class="btn btn-outline-secondary">
-            All Scholarships
-        </a>
-
-        <a asp-controller="MatchedScholarships"
-           asp-action="Index"
-           class="btn btn-primary">
-            Matched for Me
-        </a>
+    <div class="empty-card">
+        <div>@(isAdmin ? "No scholarships yet. Add the first one." : "There are no scholarships posted yet. Check back soon.")</div>
+        @if (isAdmin)
+        {
+            <a class="btn" asp-action="Create">New scholarship</a>
+        }
     </div>
 }
-
-@if (ViewBag.ProfileMissing == true)
+else
 {
-    <div class="alert alert-info">
-        Complete your student profile to see matched scholarships.
-
-        <a asp-controller="StudentProfiles"
-           asp-action="Index">
-            Go to My Profile
-        </a>
-    </div>
-}
-else if (ViewBag.IsMatched == true && !Model.Any())
-{
-    <p>No matching scholarships found.</p>
-}
-
-@if (isAdmin)
-{
-    <p>
-        <a asp-controller="Scholarships"
-           asp-action="Create"
-           class="btn btn-primary">
-            Create New Scholarship
-        </a>
-    </p>
-}
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Title</th>
-            <th>Provider</th>
-            <th>Description</th>
-            <th>Deadline</th>
-
+    <div class="card filters">
+        <div class="row between">
+            <label class="field" style="flex:1 1 280px;">
+                <span class="sr-only">Search scholarships</span>
+                <input type="search" class="search-box" placeholder="Search by title, provider or description" data-filter-input="#sch-list" data-filter-empty="#sch-none" />
+            </label>
             @if (isAdmin)
             {
-                <th>Publication Status</th>
+                <a class="btn" asp-action="Create">New scholarship</a>
             }
-
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var item in Model)
+        </div>
+        @if (isStudent)
         {
-            var isSaved = savedScholarshipIds.Contains(
-            item.ScholarshipId);
+            <div class="row tight pills" role="group" aria-label="Show">
+                <button type="button" class="pill active" data-pill="all" aria-pressed="true">All</button>
+                <button type="button" class="pill" data-pill="matched" aria-pressed="false" disabled="@(matches.HasProfile ? null : "disabled")">Matched for me</button>
+                <button type="button" class="pill" data-pill="saved" aria-pressed="false">Saved (@savedVisible)</button>
+            </div>
+            @if (!matches.HasProfile)
+            {
+                <p class="note">Set up your profile to use "Matched for me". <a class="link" asp-controller="StudentProfiles" asp-action="Create">Set up my profile</a></p>
+            }
+        }
+    </div>
 
-            <tr>
-                <td>
-                @if (item.ImageId.HasValue)
-                {
-                    <img src="@Url.Action("Photo", "Scholarships", new { id = item.ScholarshipId })"
-                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:90px;max-width:140px;object-fit:contain"
-                         alt="@item.Title" />
-                }
-                @item.Title</td>
-
-                <td>@item.Provider</td>
-
-                <td>@item.Description</td>
-
-                <td>@item.Deadline.ToShortDateString()</td>
-
-                @if (isAdmin)
-                {
-                    <td>@item.PublicationStatus</td>
-                }
-
-                <td>
-                    <a asp-controller="Scholarships"
-                       asp-action="Details"
-                       asp-route-id="@item.ScholarshipId">
-                        Details
-                    </a>
-
-                    @if (isStudent)
-                    {
-                        @if (isSaved)
+    @if (isAdmin)
+    {
+        <div class="card table-card">
+            <div class="table-wrap">
+                <table>
+                    <caption class="sr-only">All scholarships</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Scholarship</th>
+                            <th scope="col">Provider</th>
+                            <th scope="col">Deadline</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Publication</th>
+                            <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="sch-list">
+                        @foreach (var item in list)
                         {
-                            <form asp-controller="SavedScholarships"
-                                  asp-action="Unsave"
-                                  method="post"
-                                  class="d-inline">
-
-                                <input type="hidden"
-                                       name="scholarshipId"
-                                       value="@item.ScholarshipId" />
-
-                                <input type="hidden"
-                                       name="returnUrl"
-                                       value="@currentUrl" />
-
-                                <button type="submit"
-                                        class="save-star saved"
-                                        title="Unsave scholarship">
-                                    &#9733;
-                                </button>
+                            <tr data-search="@((item.Title + " " + item.Provider + " " + item.Description).ToLowerInvariant())">
+                                <td><a class="strong" asp-action="Details" asp-route-id="@item.ScholarshipId">@item.Title</a></td>
+                                <td>@item.Provider</td>
+                                <td>@item.Deadline.ToString("MMM d, yyyy")</td>
+                                <td><partial name="_DeadlineChip" model="item.Deadline" /></td>
+                                <td><partial name="_PublicationChip" model="item.PublicationStatus" /></td>
+                                <td class="actions">
+                                    <a class="btn secondary small" asp-action="Edit" asp-route-id="@item.ScholarshipId" aria-label="Edit @item.Title">Edit</a>
+                                    <a class="btn danger small" asp-action="Delete" asp-route-id="@item.ScholarshipId" aria-label="Delete @item.Title">Delete</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="sch-grid" id="sch-list">
+            @foreach (var item in list)
+            {
+                var blurb = string.IsNullOrWhiteSpace(item.Description) ? "No description yet." : item.Description!.Trim();
+                if (blurb.Length > 140) { blurb = blurb.Substring(0, 140).TrimEnd() + "…"; }
+                var match = matches.For(item.ScholarshipId);
+                var isOpen = item.IsAcceptingApplications(today);
+                var saved = savedIds.Contains(item.ScholarshipId);
+                var matchedFlag = isOpen && match != null && match.Level != MatchLevel.NotEligible ? "yes" : "no";
+                <article class="sch-card" data-search="@((item.Title + " " + item.Provider + " " + item.Description).ToLowerInvariant())" data-saved="@(saved ? "yes" : "no")" data-matched="@matchedFlag">
+                    <div class="row between tight">
+                        <div class="provider">@item.Provider</div>
+                        @if (isStudent)
+                        {
+                            <form asp-controller="SavedScholarships" asp-action="@(saved ? "Unsave" : "Save")" method="post" class="inline-form">
+                                <input type="hidden" name="scholarshipId" value="@item.ScholarshipId" />
+                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                <button type="submit" class="@(saved ? "save-star saved" : "save-star")" title="@(saved ? "Remove from saved" : "Save for later")" aria-label="@(saved ? "Remove " + item.Title + " from saved" : "Save " + item.Title + " for later")" aria-pressed="@(saved ? "true" : "false")"><span aria-hidden="true">@(saved ? "★" : "☆")</span></button>
                             </form>
+                        }
+                    </div>
+                    <h2><a asp-action="Details" asp-route-id="@item.ScholarshipId">@item.Title</a></h2>
+                    <div class="row tight">
+                        <partial name="_DeadlineChip" model="item.Deadline" />
+                        @if (match != null && isOpen)
+                        {
+                            <partial name="_MatchChip" model="match.Level" />
+                        }
+                    </div>
+                    <div class="due">
+                        @if (!item.HasOpened(today))
+                        {
+                            <text>Opens @(item.OpensAtUtc?.ToString("MMM d, yyyy"))</text>
                         }
                         else
                         {
-                            <form asp-controller="SavedScholarships"
-                                  asp-action="Save"
-                                  method="post"
-                                  class="d-inline">
-
-                                <input type="hidden"
-                                       name="scholarshipId"
-                                       value="@item.ScholarshipId" />
-
-                                <input type="hidden"
-                                       name="returnUrl"
-                                       value="@currentUrl" />
-
-                                <button type="submit"
-                                        class="save-star"
-                                        title="Save scholarship">
-                                    &#9734;
-                                </button>
-                            </form>
+                            <partial name="_DeadlineText" model="item.Deadline" />
                         }
-                    }
+                        @if (item.AwardAmount != null)
+                        {
+                            <text> · PHP @item.AwardAmount.Value.ToString("N0")</text>
+                        }
+                    </div>
+                    <div class="reason">@blurb</div>
+                    <a class="cta" asp-action="Details" asp-route-id="@item.ScholarshipId">View details</a>
+                </article>
+            }
+        </div>
+    }
 
-                    @if (isAdmin)
-                    {
-                        <span> | </span>
-
-                        <a asp-controller="Scholarships"
-                           asp-action="Edit"
-                           asp-route-id="@item.ScholarshipId">
-                            Edit
-                        </a>
-
-                        <span> | </span>
-
-                        <a asp-controller="Scholarships"
-                           asp-action="Delete"
-                           asp-route-id="@item.ScholarshipId">
-                            Delete
-                        </a>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+    <div class="empty-card" id="sch-none" hidden>No scholarships match your search or filter.</div>
+}

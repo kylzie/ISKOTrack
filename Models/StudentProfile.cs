@@ -24,7 +24,7 @@ public class StudentProfile
     [StringLength(20)]
     [Display(Name = "PUP Student Number")]
     [RegularExpression(
-        @"^[0-9]{4}-[0-9]{5}-[A-Za-z]{2}-[0-9]$",
+        @"^\d{4}-\d{5}-[A-Za-z]{2}-\d$",
         ErrorMessage = "Use format 2025-04611-MN-0.")]
     public string StudentNumber { get; set; } = string.Empty;
 
@@ -47,7 +47,7 @@ public class StudentProfile
     public string Program { get; set; } = string.Empty;
 
     [Required]
-    [Range(1, 5, ErrorMessage = "Year level must be between 1 and 5.")]
+    [Range(1, 5)]
     [Display(Name = "Year Level")]
     public int YearLevel { get; set; }
 
@@ -61,4 +61,18 @@ public class StudentProfile
     [Display(Name = "Income Bracket")]
     [CustomValidation(typeof(ProfileOptions), nameof(ProfileOptions.Income))]
     public string IncomeBracket { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(20)]
+    [Display(Name = "Enrollment Status")]
+    public string EnrollmentStatus { get; set; } = "Not Enrolled";
+
+    [StringLength(20)]
+    [Display(Name = "School Year")]
+    public string? EnrolledSchoolYear { get; set; }
+
+    [StringLength(20)]
+    [Display(Name = "Semester")]
+    public string? EnrolledSemester { get; set; }
+
 }

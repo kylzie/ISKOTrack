@@ -1,4 +1,4 @@
-﻿using ISKOTrack.Data;
+using ISKOTrack.Data;
 using ISKOTrack.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -29,7 +29,10 @@ public class SavedScholarshipsController : Controller
             await _context.SavedScholarships
                 .AsNoTracking()
                 .Include(saved => saved.Scholarship)
-                .Where(saved => saved.UserId == userId)
+                .Where(saved =>
+                    saved.UserId == userId &&
+                    saved.Scholarship!.PublicationStatus ==
+                        PublicationStatuses.Active)
                 .OrderByDescending(saved => saved.SavedAtUtc)
                 .ToListAsync();
 
@@ -46,7 +49,8 @@ public class SavedScholarshipsController : Controller
             await _context.Scholarships.AnyAsync(
                 scholarship =>
                     scholarship.ScholarshipId == scholarshipId &&
-                    scholarship.PublicationStatus == "Active");
+                    scholarship.PublicationStatus ==
+                        PublicationStatuses.Active);
 
         if (!scholarshipExists)
         {

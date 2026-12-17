@@ -1,0 +1,74 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+    ViewData["Nav"] = "login";
+    ViewData["Bare"] = true;
+    var returnUrl = Request.Query["returnUrl"].ToString();
+    var faculty = Model.AccountType == "Faculty";
+}
+
+@if (Model.AccountType is not ("Student" or "Faculty"))
+{
+    <partial name="_AccountChoice" model='@("Login")' />
+    return;
+}
+
+<section class="auth">
+    <div class="auth-card">
+        <div class="auth-panel">
+            <partial name="_AuthBrand" />
+            @if (faculty)
+            {
+                <div class="ask">Need a faculty account?</div>
+                <a class="ghost" asp-page="./Register" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl">How to request access</a>
+            }
+            else
+            {
+                <div class="ask">No account yet?</div>
+                <a class="ghost" asp-page="./Register" asp-route-accountType="Student" asp-route-returnUrl="@returnUrl">Register here</a>
+            }
+            <a class="again" asp-page="./Login" asp-route-returnUrl="@returnUrl">Choose another role</a>
+        </div>
+        <div class="auth-form">
+            <div><span class="tag">@(faculty ? "Faculty login" : "Student login")</span></div>
+            <div>
+                <h1>Welcome back!</h1>
+                <div class="sub">@(faculty ? "Use the email address of your authorized faculty account." : "Use your personal Gmail or PUP student number.")</div>
+            </div>
+
+            @if (Request.Query["registered"] == "true")
+            {
+                <div class="alert alert-good" role="status">Account created. Request a new code to log in.</div>
+            }
+
+            <form id="account" method="post" asp-route-returnUrl="@returnUrl" asp-route-accountType="@Model.AccountType">
+                <div asp-validation-summary="ModelOnly" class="alert alert-bad" role="alert"></div>
+
+                <label class="field">@(faculty ? "Faculty email" : "Personal Gmail or student number")
+                    <input type="@(faculty ? "email" : "text")" asp-for="Identifier" autocomplete="username" aria-required="true"
+                           placeholder="@(faculty ? "Enter your email" : "name@gmail.com or 2025-04611-MN-0")" />
+                    <span asp-validation-for="Identifier" class="field-error"></span>
+                </label>
+
+                <label class="field">Password
+                    <input asp-for="Password" autocomplete="current-password" aria-required="true" placeholder="Enter your password" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </label>
+
+                <partial name="_Code" model='@("login")' />
+
+                <div class="options">
+                    <label class="check"><input asp-for="RememberMe" /> Remember me</label>
+                    <a class="link" id="forgot-password" asp-page="./ForgotPassword">Forgot password?</a>
+                </div>
+
+                <button id="login-submit" type="submit" class="btn block">Log in</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

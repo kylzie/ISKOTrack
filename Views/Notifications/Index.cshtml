@@ -1,95 +1,58 @@
-@model NotificationInbox
+@model IEnumerable<ISKOTrack.Models.Notification>
 @{
+    Layout = "_AppLayout";
     ViewData["Title"] = "Notifications";
-    var filters = new[] { ("all", "All"), ("unread", "Unread"), ("status", "Status updates"),
-        ("availability", "Availability"), ("deadlines", "Deadlines"), ("announcements", "Announcements") };
+    ViewData["Active"] = "notifications";
+    var items = Model.ToList();
+    var unread = items.Count(item => !item.IsRead);
 }
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <h1 class="mb-0">Notifications</h1>
-    @if (Model.Unread > 0)
-    {
-        <form asp-action="ReadAll" method="post">
-            <button class="btn btn-outline-secondary">Mark all as read (@Model.Unread)</button>
-        </form>
-    }
-</div>
-@if (!Model.HasProfile)
+@section Crumbs {
+    <a asp-controller="Dashboard" asp-action="Index">Dashboard</a> / Notifications
+}
+
+@if (items.Count == 0)
 {
-    <p><a asp-controller="StudentProfiles" asp-action="Index">Set up your student profile</a> to start receiving notifications.</p>
-    return;
+    <div class="empty-card">
+        <div class="strong-line">You have no notifications yet.</div>
+        <div>You will be notified when an application or document is reviewed, when a new announcement is posted, and when a saved scholarship is about to close.</div>
+        <a class="btn" asp-controller="Scholarships" asp-action="Index">Browse scholarships</a>
+    </div>
 }
-@if (TempData["NotificationMessage"] is string message)
+else
 {
-    <p role="status" class="alert alert-success">@message</p>
-}
-<div class="row g-4">
-    <section class="col-lg-8" aria-label="Inbox">
-        <nav class="d-flex flex-wrap gap-1 mb-3" aria-label="Filter notifications">
-            @foreach (var (key, label) in filters)
+    <section class="card">
+        <div class="row between">
+            <p class="note">@(unread == 0 ? "You are all caught up." : unread + (unread == 1 ? " unread notification." : " unread notifications."))</p>
+            @if (unread > 0)
             {
-                <a asp-action="Index" asp-route-filter="@key"
-                   aria-current="@(Model.Filter == key ? "page" : null)"
-                   class="btn btn-sm @(Model.Filter == key ? "btn-dark" : "btn-outline-secondary")">@label</a>
-            }
-        </nav>
-        @if (Model.Items.Count == 0)
-        {
-            <p class="text-muted p-4 text-center border rounded">@(Model.Filter == "unread" ?
-                "You're all caught up." : "No notifications here yet.")</p>
-        }
-        <div class="list-group">
-            @foreach (var item in Model.Items)
-            {
-                var unread = item.ReadAtUtc == null;
-                <article class="list-group-item p-3 @(unread ? "bg-light" : "")">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <strong>@item.Category</strong>
-                        @if (unread) { <span class="badge bg-primary">New</span> }
-                        <small class="text-muted ms-auto">@item.CreatedAtUtc.AddHours(8).ToString("MMM d, yyyy h:mm tt") PHT</small>
-                    </div>
-                    <p class="my-2 text-break">@item.Message</p>
-                    <form asp-action="Read" asp-route-id="@item.NotificationId" method="post"
-                          class="d-flex align-items-center gap-3">
-                        <input name="filter" type="hidden" value="@Model.Filter" />
-                        <input name="pageNumber" type="hidden" value="@Model.PageNumber" />
-                        <button class="btn btn-link btn-sm p-0" name="open" value="true">View details</button>
-                        @if (unread)
-                        {
-                            <button class="btn btn-sm btn-outline-secondary">Mark as read</button>
-                        }
-                    </form>
-                </article>
+                <form asp-action="MarkAllRead" method="post">
+                    <button type="submit" class="btn secondary small">Mark all as read</button>
+                </form>
             }
         </div>
-        <nav aria-label="Inbox pages" class="d-flex justify-content-between mt-3">
-            @if (Model.PageNumber > 1)
+        <ul class="notif-list">
+            @foreach (var item in items)
             {
-                <a asp-action="Index" asp-route-filter="@Model.Filter" asp-route-pageNumber="@(Model.PageNumber - 1)">Previous</a>
+                <li class="notif @(item.IsRead ? null : "unread")">
+                    <span class="notif-dot" aria-hidden="true"></span>
+                    <div class="grow">
+                        <div class="row tight">
+                            <a class="notif-title" asp-action="Open" asp-route-id="@item.NotificationId">@item.Title</a>
+                            <span class="chip @NotificationKinds.Chip(item.Kind)">@NotificationKinds.Label(item.Kind)</span>
+                            @if (!item.IsRead)
+                            {
+                                <span class="sr-only">Unread</span>
+                            }
+                        </div>
+                        <p class="notif-text">@item.Message</p>
+                        <div class="meta">@item.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                    </div>
+                </li>
             }
-            @if (Model.HasNext)
-            {
-                <a asp-action="Index" asp-route-filter="@Model.Filter" asp-route-pageNumber="@(Model.PageNumber + 1)">Next</a>
-            }
-        </nav>
+        </ul>
+        @if (items.Count == 100)
+        {
+            <p class="note">Showing your 100 most recent notifications.</p>
+        }
     </section>
-    <aside class="col-lg-4">
-        <form asp-action="Preferences" method="post" class="border rounded p-3">
-            <h2 class="h5">Notification preferences</h2>
-            <p class="small text-muted">Campus announcements always appear in your inbox.</p>
-            <fieldset class="d-grid gap-2">
-                <legend class="h6">Tell me when</legend>
-                <label><input asp-for="Preferences.ApplicationUpdates" /> My application is submitted or updated</label>
-                <label><input asp-for="Preferences.DocumentReviews" /> A document is reviewed</label>
-                <label><input asp-for="Preferences.Availability" /> A saved or applied scholarship closes</label>
-                <label><input asp-for="Preferences.Matches" /> A scholarship matches my profile</label>
-            </fieldset>
-            <fieldset class="d-grid gap-2 my-3">
-                <legend class="h6">Deadline reminders</legend>
-                <label><input asp-for="Preferences.SevenDays" /> 7 days before</label>
-                <label><input asp-for="Preferences.ThreeDays" /> 3 days before</label>
-                <label><input asp-for="Preferences.OneDay" /> 1 day before</label>
-            </fieldset>
-            <button class="btn btn-primary">Save preferences</button>
-        </form>
-    </aside>
-</div>
+}

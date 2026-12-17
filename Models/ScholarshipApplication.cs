@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -35,4 +35,10 @@ public class ScholarshipApplication
 
     public ICollection<ApplicationStatusHistory> StatusHistory { get; set; } =
         new List<ApplicationStatusHistory>();
+
+    [NotMapped]
+    public string ReferenceNo => "APP-" + ApplicationId.ToString("D5");
+
+    [NotMapped]
+    public bool IsPending => Status == ApplicationStatuses.Submitted;
 }

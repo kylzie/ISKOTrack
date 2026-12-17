@@ -1,7 +1,11 @@
 using ISKOTrack.Models;
 using ISKOTrack.Data;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,14 +17,27 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddDefaultIdentity<ApplicationUser>(ISKOTrack.Services.AccountPolicy.Configure)
+builder.Services.AddDefaultIdentity<ApplicationUser>(AccountPolicy.Configure)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<NotificationService>();
+
+// One-time codes for registration and login (sent through the Smtp settings in User Secrets)
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddHostedService<ISKOTrack.Services.ScholarshipReminders>();
-builder.Services.AddHostedService<ISKOTrack.Services.LegacyDocumentMigration>();
+builder.Services.AddSingleton<IEmailSender, RelayEmailSender>();
+builder.Services.AddSingleton<EmailCodes>();
+builder.Services.AddScoped<AccountLookup>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("verification", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
@@ -30,8 +47,7 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
 
-    var roleManager = scope.ServiceProvider
-        .GetRequiredService<RoleManager<IdentityRole>>();
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider
         .GetRequiredService<UserManager<ApplicationUser>>();
 
@@ -51,12 +67,31 @@ if (app.Environment.IsDevelopment())
     }
 
     var adminEmail = app.Configuration["SeedAdminEmail"];
+    var adminPassword = app.Configuration["SeedAdminPassword"] ?? "Admin@12345!";
 
     if (!string.IsNullOrWhiteSpace(adminEmail))
     {
-        var admin = await userManager.FindByEmailAsync(adminEmail.Trim())
-            ?? throw new InvalidOperationException(
-                "The test admin account was not found. Check SeedAdminEmail in User Secrets.");
+        var email = adminEmail.Trim();
+        var admin = await userManager.FindByEmailAsync(email);
+
+        if (admin == null)
+        {
+            admin = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true
+            };
+
+            var createResult = await userManager.CreateAsync(admin, adminPassword);
+
+            if (!createResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Could not create the Admin account. " +
+                    string.Join(", ", createResult.Errors.Select(error => error.Description)));
+            }
+        }
 
         if (!await userManager.IsInRoleAsync(admin, "Admin"))
         {
@@ -78,10 +113,22 @@ else
 }
 
 app.UseHttpsRedirection();
-app.UseMiddleware<ISKOTrack.Services.PrivateDocumentAccessMiddleware>();
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/uploads"))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    await next();
+});
+
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

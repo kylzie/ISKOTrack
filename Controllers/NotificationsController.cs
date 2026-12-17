@@ -1,109 +1,93 @@
-using System.Security.Claims;
 using ISKOTrack.Data;
 using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 [Authorize(Roles = "Student")]
-[AutoValidateAntiforgeryToken]
-[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class NotificationsController(ApplicationDbContext db) : Controller
+public class NotificationsController : Controller
 {
-    private string StudentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? throw new InvalidOperationException("Missing student identity.");
+    private readonly ApplicationDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly NotificationService _notifications;
 
-    private IQueryable<Notification> Mine =>
-        db.Notifications.Where(n => n.StudentProfile.UserId == StudentUserId);
-
-    private Task<int?> ProfileId() => db.StudentProfiles
-        .Where(p => p.UserId == StudentUserId).Select(p => (int?)p.StudentProfileId)
-        .SingleOrDefaultAsync();
-
-    [HttpGet]
-    public async Task<IActionResult> Index(string filter = "all", int pageNumber = 1)
+    public NotificationsController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        NotificationService notifications)
     {
-        var id = await ProfileId();
-        if (id == null)
-            return View(new NotificationInbox([], new(), "all", 1, false, 0, false));
-
-        const int pageSize = 20;
-        var all = Mine.AsNoTracking();
-        var unread = await all.CountAsync(n => n.ReadAtUtc == null);
-        var query = filter switch
-        {
-            "all" => all,
-            "unread" => all.Where(n => n.ReadAtUtc == null),
-            "status" => all.Where(n => n.Kind == NoticeKind.Application || n.Kind == NoticeKind.Document),
-            "availability" => all.Where(n => n.Kind == NoticeKind.Availability || n.Kind == NoticeKind.Match),
-            "deadlines" => all.Where(n => n.Kind == NoticeKind.Deadline),
-            "announcements" => all.Where(n => n.Kind == NoticeKind.Announcement),
-            _ => null
-        };
-        if (query == null || pageNumber < 1 || pageNumber > int.MaxValue / pageSize) return BadRequest();
-
-        var rows = await query.OrderByDescending(n => n.CreatedAtUtc)
-            .ThenByDescending(n => n.NotificationId)
-            .Skip((pageNumber - 1) * pageSize).Take(pageSize + 1).ToListAsync();
-        var options = await db.NotificationPreferences.FindAsync(id.Value) ?? new NotificationPreferences();
-        return View(new NotificationInbox(rows.Take(pageSize).ToList(), options, filter,
-            pageNumber, rows.Count > pageSize, unread, true));
+        _context = context;
+        _userManager = userManager;
+        _notifications = notifications;
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Read(int id, bool open = false, string filter = "all", int pageNumber = 1)
+    public async Task<IActionResult> Index()
     {
-        var notice = await Mine.SingleOrDefaultAsync(n => n.NotificationId == id);
-        if (notice == null) return NotFound();
-        if (notice.ReadAtUtc == null)
+        var userId = CurrentUserId();
+
+        await _notifications.SyncDeadlineRemindersAsync(userId);
+
+        var items = await _context.Notifications
+            .AsNoTracking()
+            .Where(item => item.UserId == userId)
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync();
+
+        return View(items);
+    }
+
+    // Marks one notification as read, then goes to the page it is about.
+    public async Task<IActionResult> Open(int id)
+    {
+        var userId = CurrentUserId();
+
+        var item = await _context.Notifications
+            .FirstOrDefaultAsync(notification =>
+                notification.NotificationId == id
+                && notification.UserId == userId);
+
+        if (item == null)
         {
-            notice.ReadAtUtc = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            return NotFound();
         }
-        if (!open) return RedirectToAction(nameof(Index), new { filter, pageNumber });
-        return notice.Kind switch
-        {
-            NoticeKind.Application => RedirectToAction("Details", "Applications", new { id = notice.ApplicationId }),
-            NoticeKind.Document => RedirectToAction("Index", "ApplicationDocuments", new { applicationId = notice.ApplicationId }),
-            NoticeKind.Announcement => RedirectToAction("Details", "Announcements", new { id = notice.AnnouncementId }),
-            _ => RedirectToAction("Details", "Scholarships", new { id = notice.ScholarshipId })
-        };
-    }
 
-    [HttpPost]
-    public async Task<IActionResult> ReadAll()
-    {
-        var now = DateTime.UtcNow;
-        await Mine.Where(n => n.ReadAtUtc == null)
-            .ExecuteUpdateAsync(fields => fields.SetProperty(n => n.ReadAtUtc, now));
+        if (!item.IsRead)
+        {
+            item.IsRead = true;
+            await _context.SaveChangesAsync();
+        }
+
+        if (!string.IsNullOrEmpty(item.Url) && Url.IsLocalUrl(item.Url))
+        {
+            return LocalRedirect(item.Url);
+        }
+
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
-    public async Task<IActionResult> Preferences(
-        [Bind(Prefix = "Preferences")] NotificationChoices choices)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkAllRead()
     {
-        var id = await ProfileId();
-        if (id == null) return Forbid();
-        if (!ModelState.IsValid) return BadRequest();
-        var options = await db.NotificationPreferences.FindAsync(id.Value);
-        if (options == null)
-        {
-            options = new NotificationPreferences { StudentProfileId = id.Value };
-            db.NotificationPreferences.Add(options);
-        }
+        var userId = CurrentUserId();
 
-        options.ApplicationUpdates = choices.ApplicationUpdates;
-        options.DocumentReviews = choices.DocumentReviews;
-        options.Availability = choices.Availability;
-        options.Matches = choices.Matches;
-        options.SevenDays = choices.SevenDays;
-        options.ThreeDays = choices.ThreeDays;
-        options.OneDay = choices.OneDay;
-        await db.SaveChangesAsync();
-        TempData["NotificationMessage"] = "Preferences saved.";
+        await _context.Notifications
+            .Where(item => item.UserId == userId && !item.IsRead)
+            .ExecuteUpdateAsync(setters =>
+                setters.SetProperty(item => item.IsRead, true));
+
         return RedirectToAction(nameof(Index));
+    }
+
+    private string CurrentUserId()
+    {
+        return _userManager.GetUserId(User)
+            ?? throw new InvalidOperationException(
+                "Current user was not found.");
     }
 }

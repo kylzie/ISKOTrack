@@ -1,0 +1,17 @@
+@model DateTime
+@{
+    var daysLeft = (Model.Date - DateTime.Today).Days;
+    var date = Model.ToString("MMM d, yyyy");
+}
+@if (daysLeft < 0)
+{
+    <text>Closed @date</text>
+}
+else if (daysLeft == 0)
+{
+    <text>Due today · @date</text>
+}
+else
+{
+    <text>Due @date · @daysLeft @(daysLeft == 1 ? "day" : "days") left</text>
+}

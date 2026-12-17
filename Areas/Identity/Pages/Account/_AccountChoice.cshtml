@@ -1,0 +1,30 @@
+@model string
+@{
+    // Model is "Login" or "Register": the page each card continues to.
+    var returnUrl = Context.Request.Query["returnUrl"].ToString();
+    var destination = Model == "Register" ? "./Register" : "./Login";
+    var verb = Model == "Register" ? "Register" : "Log in";
+}
+<section class="role-pick" aria-labelledby="role-heading">
+    <h1 id="role-heading">@verb as</h1>
+    <div class="role-grid">
+        <article class="role-card">
+            <h2>Student</h2>
+            <p>Find scholarships, check the deadlines and keep your student profile ready.</p>
+            <a class="btn" asp-page="@destination" asp-route-accountType="Student" asp-route-returnUrl="@returnUrl">Continue as Student</a>
+        </article>
+        <article class="role-card">
+            <h2>Faculty Member</h2>
+            <p>Post scholarships, manage them and see the students who registered.</p>
+            <a class="btn secondary" asp-page="@destination" asp-route-accountType="Faculty" asp-route-returnUrl="@returnUrl">Continue as Faculty</a>
+        </article>
+    </div>
+    @if (Model == "Register")
+    {
+        <p class="role-note">Already have an account? <a asp-page="./Login" asp-route-returnUrl="@returnUrl">Log in here</a></p>
+    }
+    else
+    {
+        <p class="role-note">No account yet? <a asp-page="./Register" asp-route-accountType="Student" asp-route-returnUrl="@returnUrl">Register here</a></p>
+    }
+</section>

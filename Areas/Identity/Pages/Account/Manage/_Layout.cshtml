@@ -1,0 +1,15 @@
+@{
+    Layout = "/Views/Shared/_AppLayout.cshtml";
+    ViewData["Active"] = "settings";
+    ViewData["PageTitle"] = "Settings";
+}
+<div class="manage">
+    <partial name="_ManageNav" />
+    <div class="manage-body">
+        @RenderBody()
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

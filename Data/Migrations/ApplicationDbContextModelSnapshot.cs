@@ -22,24 +22,6 @@ namespace ISKOTrack.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("ISKOTrack.Models.AdminApplicationRead", b =>
-                {
-                    b.Property<string>("AdminUserId")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("ApplicationId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ReadAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("AdminUserId", "ApplicationId");
-
-                    b.HasIndex("ApplicationId");
-
-                    b.ToTable("AdminApplicationReads");
-                });
-
             modelBuilder.Entity("ISKOTrack.Models.Announcement", b =>
                 {
                     b.Property<int>("AnnouncementId")
@@ -51,10 +33,6 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid?>("ImageId")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("PostedAtUtc")
                         .HasColumnType("datetime2");
@@ -70,10 +48,6 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("AnnouncementId");
-
-                    b.HasIndex("ImageId")
-                        .IsUnique()
-                        .HasFilter("[ImageId] IS NOT NULL");
 
                     b.HasIndex("PostedAtUtc");
 
@@ -227,6 +201,14 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PupWebmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RegisteredStudentNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -246,6 +228,14 @@ namespace ISKOTrack.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.HasIndex("PupWebmail")
+                        .IsUnique()
+                        .HasFilter("[PupWebmail] IS NOT NULL");
+
+                    b.HasIndex("RegisteredStudentNumber")
+                        .IsUnique()
+                        .HasFilter("[RegisteredStudentNumber] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -294,99 +284,49 @@ namespace ISKOTrack.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationId"));
 
-                    b.Property<int?>("AnnouncementId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("ApplicationId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Kind")
-                        .HasColumnType("int");
+                    b.Property<string>("DedupeKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Message")
                         .IsRequired()
-                        .HasMaxLength(1600)
-                        .HasColumnType("nvarchar(1600)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
-                    b.Property<DateTime?>("ReadAtUtc")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
-                    b.Property<string>("ReminderKey")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<string>("Url")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
-                    b.Property<int?>("ScholarshipId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StudentProfileId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("NotificationId");
 
-                    b.HasIndex("AnnouncementId");
-
-                    b.HasIndex("ApplicationId");
-
-                    b.HasIndex("ScholarshipId");
-
-                    b.HasIndex("StudentProfileId", "ReadAtUtc");
-
-                    b.HasIndex("StudentProfileId", "ReminderKey")
+                    b.HasIndex("UserId", "DedupeKey")
                         .IsUnique()
-                        .HasFilter("[ReminderKey] IS NOT NULL");
+                        .HasFilter("[DedupeKey] IS NOT NULL");
 
-                    b.HasIndex("StudentProfileId", "CreatedAtUtc", "NotificationId");
+                    b.HasIndex("UserId", "IsRead", "CreatedAtUtc");
 
                     b.ToTable("Notifications");
-                });
-
-            modelBuilder.Entity("ISKOTrack.Models.NotificationPreferences", b =>
-                {
-                    b.Property<int>("StudentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("ApplicationUpdates")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("Availability")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("DocumentReviews")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("Matches")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("OneDay")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("SevenDays")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("ThreeDays")
-                        .HasColumnType("bit");
-
-                    b.HasKey("StudentProfileId");
-
-                    b.ToTable("NotificationPreferences");
-                });
-
-            modelBuilder.Entity("ISKOTrack.Models.PostImage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("Content")
-                        .IsRequired()
-                        .HasColumnType("varbinary(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("PostImages");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
@@ -426,20 +366,23 @@ namespace ISKOTrack.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ScholarshipId"));
 
+                    b.Property<decimal?>("AwardAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<DateTime>("Deadline")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid?>("ImageId")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<DateTime?>("OpensAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Provider")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("PublicationStatus")
                         .IsRequired()
@@ -454,10 +397,6 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.HasKey("ScholarshipId");
-
-                    b.HasIndex("ImageId")
-                        .IsUnique()
-                        .HasFilter("[ImageId] IS NOT NULL");
 
                     b.ToTable("Scholarships");
                 });
@@ -524,6 +463,14 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<int>("ScholarshipId")
                         .HasColumnType("int");
 
+                    b.Property<string>("TemplateOriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("TemplateStoredFilePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("RequirementId");
 
                     b.HasIndex("ScholarshipId");
@@ -549,6 +496,19 @@ namespace ISKOTrack.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("EnrolledSchoolYear")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("EnrolledSemester")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("EnrollmentStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<decimal>("Gwa")
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)");
@@ -564,8 +524,8 @@ namespace ISKOTrack.Data.Migrations
 
                     b.Property<string>("Program")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("StudentNumber")
                         .IsRequired()
@@ -727,32 +687,8 @@ namespace ISKOTrack.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("ISKOTrack.Models.AdminApplicationRead", b =>
-                {
-                    b.HasOne("ISKOTrack.Models.ApplicationUser", "AdminUser")
-                        .WithMany()
-                        .HasForeignKey("AdminUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("ISKOTrack.Models.ScholarshipApplication", "Application")
-                        .WithMany()
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("AdminUser");
-
-                    b.Navigation("Application");
-                });
-
             modelBuilder.Entity("ISKOTrack.Models.Announcement", b =>
                 {
-                    b.HasOne("ISKOTrack.Models.PostImage", null)
-                        .WithOne()
-                        .HasForeignKey("ISKOTrack.Models.Announcement", "ImageId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ISKOTrack.Models.ApplicationUser", "PostedByUser")
                         .WithMany()
                         .HasForeignKey("PostedByUserId")
@@ -813,45 +749,13 @@ namespace ISKOTrack.Data.Migrations
 
             modelBuilder.Entity("ISKOTrack.Models.Notification", b =>
                 {
-                    b.HasOne("ISKOTrack.Models.Announcement", "Announcement")
+                    b.HasOne("ISKOTrack.Models.ApplicationUser", "User")
                         .WithMany()
-                        .HasForeignKey("AnnouncementId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("ISKOTrack.Models.ScholarshipApplication", "Application")
-                        .WithMany()
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("ISKOTrack.Models.Scholarship", "Scholarship")
-                        .WithMany()
-                        .HasForeignKey("ScholarshipId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("ISKOTrack.Models.StudentProfile", "StudentProfile")
-                        .WithMany()
-                        .HasForeignKey("StudentProfileId")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Announcement");
-
-                    b.Navigation("Application");
-
-                    b.Navigation("Scholarship");
-
-                    b.Navigation("StudentProfile");
-                });
-
-            modelBuilder.Entity("ISKOTrack.Models.NotificationPreferences", b =>
-                {
-                    b.HasOne("ISKOTrack.Models.StudentProfile", "StudentProfile")
-                        .WithMany()
-                        .HasForeignKey("StudentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("StudentProfile");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.SavedScholarship", b =>
@@ -871,14 +775,6 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("Scholarship");
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
-                {
-                    b.HasOne("ISKOTrack.Models.PostImage", null)
-                        .WithOne()
-                        .HasForeignKey("ISKOTrack.Models.Scholarship", "ImageId")
-                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>

@@ -13,22 +13,18 @@ public class ApplicationDbContext
     {
     }
 
-    public DbSet<AdminApplicationRead> AdminApplicationReads => Set<AdminApplicationRead>();
-    public DbSet<Notification> Notifications => Set<Notification>();
-    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
-
-    public DbSet<PostImage> PostImages => Set<PostImage>();
-
     public DbSet<Scholarship> Scholarships { get; set; } = null!;
 
     public DbSet<StudentProfile> StudentProfiles { get; set; } = null!;
 
     public DbSet<ScholarshipApplication> Applications { get; set; } = null!;
 
-    public DbSet<ApplicationDocument> ApplicationDocuments { get; set; } = null!;
-
     public DbSet<ApplicationStatusHistory>
         ApplicationStatusHistory
+    { get; set; } = null!;
+
+    public DbSet<ApplicationDocument>
+        ApplicationDocuments
     { get; set; } = null!;
 
     public DbSet<Announcement> Announcements { get; set; } = null!;
@@ -45,22 +41,16 @@ public class ApplicationDbContext
         SavedScholarships
     { get; set; } = null!;
 
+    public DbSet<Notification> Notifications { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-        // Keep the existing column width for historical data. Forms allow 100 characters.
-        builder.Entity<StudentProfile>().Property(p => p.Program).HasMaxLength(150);
-
-        builder.Entity<Scholarship>().HasOne<PostImage>().WithOne()
-            .HasForeignKey<Scholarship>(p => p.ImageId).OnDelete(DeleteBehavior.Restrict);
-
-        builder.Entity<Announcement>().HasOne<PostImage>().WithOne()
-            .HasForeignKey<Announcement>(p => p.ImageId).OnDelete(DeleteBehavior.Restrict);
-
-        builder.Entity<Scholarship>()
-            .Property(s => s.PublicationStatus)
-            .HasDefaultValue("Active");
+        builder.Entity<ApplicationUser>().HasIndex(u => u.RegisteredStudentNumber)
+            .IsUnique().HasFilter("[RegisteredStudentNumber] IS NOT NULL");
+        builder.Entity<ApplicationUser>().HasIndex(u => u.PupWebmail)
+            .IsUnique().HasFilter("[PupWebmail] IS NOT NULL");
 
         builder.Entity<StudentProfile>()
             .HasIndex(profile => profile.UserId)
@@ -101,8 +91,24 @@ public class ApplicationDbContext
             .HasForeignKey(application => application.ScholarshipId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<ApplicationStatusHistory>()
+            .HasOne(history => history.Application)
+            .WithMany(application => application.StatusHistory)
+            .HasForeignKey(history => history.ApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ApplicationStatusHistory>()
+            .HasOne(history => history.ChangedByUser)
+            .WithMany()
+            .HasForeignKey(history => history.ChangedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Entity<ApplicationDocument>()
-            .HasIndex(document => new { document.ApplicationId, document.RequirementId })
+            .HasIndex(document => new
+            {
+                document.ApplicationId,
+                document.RequirementId
+            })
             .IsUnique();
 
         builder.Entity<ApplicationDocument>()
@@ -117,17 +123,13 @@ public class ApplicationDbContext
             .HasForeignKey(document => document.RequirementId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Entity<ApplicationStatusHistory>()
-            .HasOne(history => history.Application)
-            .WithMany(application => application.StatusHistory)
-            .HasForeignKey(history => history.ApplicationId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Scholarship>()
+            .Property(scholarship => scholarship.AwardAmount)
+            .HasPrecision(12, 2);
 
-        builder.Entity<ApplicationStatusHistory>()
-            .HasOne(history => history.ChangedByUser)
-            .WithMany()
-            .HasForeignKey(history => history.ChangedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Scholarship>()
+            .Property(scholarship => scholarship.PublicationStatus)
+            .HasDefaultValue(PublicationStatuses.Active);
 
         builder.Entity<Announcement>()
             .HasOne(announcement => announcement.PostedByUser)
@@ -169,5 +171,28 @@ public class ApplicationDbContext
             .WithMany()
             .HasForeignKey(saved => saved.ScholarshipId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<Notification>()
+            .HasOne(notification => notification.User)
+            .WithMany()
+            .HasForeignKey(notification => notification.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<Notification>()
+            .HasIndex(notification => new
+            {
+                notification.UserId,
+                notification.IsRead,
+                notification.CreatedAtUtc
+            });
+
+        builder.Entity<Notification>()
+            .HasIndex(notification => new
+            {
+                notification.UserId,
+                notification.DedupeKey
+            })
+            .IsUnique()
+            .HasFilter("[DedupeKey] IS NOT NULL");
     }
 }
