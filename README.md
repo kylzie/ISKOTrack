@@ -94,6 +94,20 @@ dotnet run
 ```
 Or press F5 in Visual Studio.
 
+## Deploying to Azure
+
+The app runs on Azure App Service with an Azure SQL database. Nothing secret is stored in the repository: set these in the App Service **Environment variables** page instead.
+
+| Setting | Example | Purpose |
+|---|---|---|
+| Connection string `DefaultConnection` (type SQLAzure) | from the Azure SQL "Connection strings" page | Database |
+| `Database__MigrateOnStartup` | `true` | Creates or updates the tables when the app starts |
+| `Uploads__Root` | `D:\home\data\iskotrack` | Keeps uploaded documents outside the deployed files, so redeploying doesn't delete them |
+| `SeedAdminEmail`, `SeedAdminPassword` | your admin login | Creates the admin account on first start |
+| `Smtp__Host`, `Smtp__Port`, `Smtp__Username`, `Smtp__Password`, `Smtp__From` | Gmail settings | Sends login and registration codes |
+
+Azure SQL connections can drop briefly (and the free tier pauses after 15 minutes idle), so the app retries database calls automatically.
+
 ## Running the tests
 
 ```bash
