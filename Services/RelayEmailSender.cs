@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -23,7 +24,7 @@ public sealed class RelayEmailSender(IConfiguration configuration) : IEmailSende
         var mode = port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
         await smtp.ConnectAsync(Setting("Host"), port, mode, timeout.Token);
         await smtp.AuthenticateAsync(Setting("Username"), Setting("Password"), timeout.Token);
-        await smtp.SendAsync(message, timeout.Token);
+        await smtp.SendAsync(new SendRequest(message), timeout.Token);
         await smtp.DisconnectAsync(true, timeout.Token);
     }
 }

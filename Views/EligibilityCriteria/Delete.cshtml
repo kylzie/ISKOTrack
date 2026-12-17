@@ -1,53 +1,25 @@
 @model ISKOTrack.Models.EligibilityCriterion
-
 @{
-    ViewData["Title"] = "Delete Eligibility Criterion";
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Delete eligibility rule";
+    ViewData["Active"] = "scholarships";
+    var text = EligibilityMatcher.Describe(Model);
+}
+@section Crumbs {
+    <a asp-controller="Scholarships" asp-action="Index">Scholarships</a> / <a asp-action="Index" asp-route-scholarshipId="@Model.ScholarshipId">Eligibility rules</a> / Delete
 }
 
-<h1>Delete Eligibility Criterion</h1>
-
-<h3>Are you sure you want to delete this criterion?</h3>
-
-<hr />
-
-<dl class="row">
-    <dt class="col-sm-3">Scholarship</dt>
-    <dd class="col-sm-9">
-        @Model.Scholarship?.Title
-    </dd>
-
-    <dt class="col-sm-3">Field</dt>
-    <dd class="col-sm-9">
-        @Model.Field
-    </dd>
-
-    <dt class="col-sm-3">Operator</dt>
-    <dd class="col-sm-9">
-        @Model.Operator
-    </dd>
-
-    <dt class="col-sm-3">Required Value</dt>
-    <dd class="col-sm-9">
-        @Model.RequiredValue
-    </dd>
-</dl>
-
-<form asp-action="Delete"
-      asp-route-id="@Model.EligibilityCriteriaId"
-      asp-route-scholarshipId="@Model.ScholarshipId"
-      method="post">
-
-    <input type="hidden"
-           asp-for="EligibilityCriteriaId" />
-
-    <button type="submit"
-            class="btn btn-danger">
-        Delete
-    </button>
-
-    <a asp-action="Index"
-       asp-route-scholarshipId="@Model.ScholarshipId"
-       class="btn btn-secondary">
-        Cancel
-    </a>
-</form>
+<section class="card narrow-form stack">
+    <h2>Delete this rule?</h2>
+    <p class="note">Students are matched without it from now on. This cannot be undone.</p>
+    <dl class="facts">
+        <div><dt>Scholarship</dt><dd>@Model.Scholarship?.Title</dd></div>
+        <div><dt>Rule</dt><dd>@text</dd></div>
+        <div><dt>If not met</dt><dd>@(Model.IsStrict ? "Not eligible (strict)" : "Partially eligible (flexible)")</dd></div>
+    </dl>
+    <form asp-action="Delete" asp-route-id="@Model.EligibilityCriteriaId" asp-route-scholarshipId="@Model.ScholarshipId" method="post" class="form-actions">
+        <input type="hidden" asp-for="EligibilityCriteriaId" />
+        <button type="submit" class="btn danger">Delete rule</button>
+        <a class="btn secondary" asp-action="Index" asp-route-scholarshipId="@Model.ScholarshipId">Cancel</a>
+    </form>
+</section>

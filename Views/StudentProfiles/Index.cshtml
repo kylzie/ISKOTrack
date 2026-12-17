@@ -1,59 +1,35 @@
 @using System.Linq
 @model IEnumerable<ISKOTrack.Models.StudentProfile>
-
 @{
-    ViewData["Title"] = "My Student Profile";
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Profile Management";
+    ViewData["Active"] = "profile";
+    var profile = Model.FirstOrDefault();
 }
 
-<h1>My Student Profile</h1>
-
-@if (!Model.Any())
+@if (profile == null)
 {
-    <p>
-        <a asp-action="Create" class="btn btn-primary">
-            Create Profile
-        </a>
-    </p>
+    <div class="empty-card">
+        <div>You have not created your student profile yet.</div>
+        <a class="btn" asp-action="Create">Create profile</a>
+    </div>
 }
 else
 {
-    <p class="text-success">
-        Your student profile has been saved.
-    </p>
+    <section class="card">
+        <div class="row between">
+            <h2>Your details</h2>
+            <a class="btn secondary small" asp-action="Edit" asp-route-id="@profile.StudentProfileId">Edit profile</a>
+        </div>
+        <dl class="facts">
+            <div><dt>Student number</dt><dd>@profile.StudentNumber</dd></div>
+            @if (!string.IsNullOrEmpty(profile.MemberId)) { <div><dt>Member ID</dt><dd>@profile.MemberId</dd></div> }
+            <div><dt>Campus</dt><dd>@profile.Campus</dd></div>
+            <div><dt>College</dt><dd>@profile.College</dd></div>
+            <div><dt>Program</dt><dd>@profile.Program</dd></div>
+            <div><dt>Year level</dt><dd>@profile.YearLevel</dd></div>
+            <div><dt>GWA</dt><dd>@profile.Gwa.ToString("0.00")</dd></div>
+            <div><dt>Income bracket</dt><dd>@profile.IncomeBracket</dd></div>
+        </dl>
+    </section>
 }
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Student Number</th>
-            <th>Campus</th>
-            <th>College</th>
-            <th>Program</th>
-            <th>Year Level</th>
-            <th>GWA</th>
-            <th>Income Bracket</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var profile in Model)
-        {
-            <tr>
-                <td>@profile.StudentNumber</td>
-                <td>@profile.Campus</td>
-                <td>@profile.College</td>
-                <td>@profile.Program</td>
-                <td>@profile.YearLevel</td>
-                <td>@profile.Gwa</td>
-                <td>@profile.IncomeBracket</td>
-                <td>
-                    <a asp-action="Edit"
-                       asp-route-id="@profile.StudentProfileId">
-                        Edit
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>

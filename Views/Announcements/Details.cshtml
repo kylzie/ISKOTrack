@@ -1,35 +1,28 @@
 @model ISKOTrack.Models.Announcement
-
 @{
-    ViewData["Title"] = "Announcement Details";
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Announcement";
+    ViewData["Active"] = User.IsInRole("Admin") ? "announcements" : "dashboard";
+    var isAdmin = User.IsInRole("Admin");
+    var author = ApplicationUserExtensions.DisplayName(Model.PostedByUser, true);
+}
+@section Crumbs {
+    <a asp-controller="Dashboard" asp-action="Index">Dashboard</a> / <a asp-action="Index">Announcements</a> / @Model.Title
 }
 
-<h1>Announcement Details</h1>
-@if (Model.ImageId.HasValue)
-                {
-                    <img src="@Url.Action("Photo", "Announcements", new { id = Model.AnnouncementId })"
-                         loading="lazy" class="img-fluid rounded d-block mb-2" style="max-height:650px;object-fit:contain"
-                         alt="@Model.Title" />
-                }
+<article class="card">
+    <div class="row between">
+        <h2>@Model.Title</h2>
+        @if (isAdmin)
+        {
+            <span class="row tight">
+                <a class="btn secondary small" asp-action="Edit" asp-route-id="@Model.AnnouncementId">Edit</a>
+                <a class="btn danger small" asp-action="Delete" asp-route-id="@Model.AnnouncementId">Delete</a>
+            </span>
+        }
+    </div>
+    <div class="meta">Posted @Model.PostedAtUtc.ToLocalTime().ToString("MMMM d, yyyy h:mm tt") by @author</div>
+    <p class="body-text">@Model.Body</p>
+</article>
 
-<h3>@Model.Title</h3>
-
-<p>@Model.Body</p>
-
-<hr />
-
-<p>
-    <strong>Posted:</strong>
-    @Model.PostedAtUtc.ToLocalTime()
-</p>
-
-<p>
-    <strong>Posted by:</strong>
-    @(Model.PostedByUser?.FullName
-        ?? Model.PostedByUser?.Email
-        ?? "Admin")
-</p>
-
-<a asp-action="Index" class="btn btn-secondary">
-    Back to Announcements
-</a>
+<div><a class="link" asp-action="Index">← Back to announcements</a></div>

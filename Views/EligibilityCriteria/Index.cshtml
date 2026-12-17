@@ -1,94 +1,56 @@
 @model IEnumerable<ISKOTrack.Models.EligibilityCriterion>
-
 @{
-    ViewData["Title"] = "Eligibility Criteria";
-
-    var scholarshipId =
-        Convert.ToInt32(ViewData["ScholarshipId"]);
-
-    var scholarshipTitle =
-        ViewData["ScholarshipTitle"]?.ToString()
-        ?? "Scholarship";
-
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Eligibility rules";
+    ViewData["Active"] = "scholarships";
+    var scholarshipId = Convert.ToInt32(ViewData["ScholarshipId"]);
+    var scholarshipTitle = ViewData["ScholarshipTitle"]?.ToString() ?? "Scholarship";
     var isAdmin = User.IsInRole("Admin");
+    var items = Model.ToList();
+}
+@section Crumbs {
+    <a asp-controller="Scholarships" asp-action="Index">Scholarships</a> / <a asp-controller="Scholarships" asp-action="Details" asp-route-id="@scholarshipId">@scholarshipTitle</a> / Eligibility rules
 }
 
-<h1>Eligibility Criteria</h1>
+<section class="card">
+    <div class="row between">
+        <h2>@scholarshipTitle</h2>
+        @if (isAdmin)
+        {
+            <a class="btn" asp-action="Create" asp-route-scholarshipId="@scholarshipId">Add rule</a>
+        }
+    </div>
+    <p class="note"><strong>Eligible:</strong> meets every rule. <strong>Partially eligible:</strong> misses only Flexible rules. <strong>Not eligible:</strong> misses any Strict rule.</p>
 
-<h4>@scholarshipTitle</h4>
-<hr />
-
-@if (isAdmin)
-{
-    <p>
-        <a asp-action="Create"
-           asp-route-scholarshipId="@scholarshipId"
-           class="btn btn-primary">
-            Add Eligibility Criterion
-        </a>
-    </p>
-}
-
-@if (!Model.Any())
-{
-    <p>No eligibility criteria have been added.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Field</th>
-                <th>Operator</th>
-                <th>Required Value</th>
-                <th>Required</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach (var criterion in Model)
+    @if (items.Count == 0)
+    {
+        <p class="note">@(isAdmin ? "No rules yet. Every student can apply until you add one." : "No special rules. Every student can apply.")</p>
+    }
+    else
+    {
+        <ul class="plain rows">
+            @foreach (var rule in items)
             {
-                <tr>
-                    <td>@criterion.Field</td>
-                    <td>@criterion.Operator</td>
-                    <td>@criterion.RequiredValue</td>
-                    <td>
-                        @(criterion.IsStrict ? "Yes" : "No")
-                    </td>
-                    <td>
-                        <a asp-action="Details"
-                           asp-route-id="@criterion.EligibilityCriteriaId">
-                            Details
-                        </a>
-
-                        @if (isAdmin)
-                        {
-                            <span> | </span>
-
-                            <a asp-action="Edit"
-                               asp-route-id="@criterion.EligibilityCriteriaId"
-                               asp-route-scholarshipId="@scholarshipId">
-                                Edit
-                            </a>
-
-                            <span> | </span>
-
-                            <a asp-action="Delete"
-                               asp-route-id="@criterion.EligibilityCriteriaId"
-                               asp-route-scholarshipId="@scholarshipId">
-                                Delete
-                            </a>
-                        }
-                    </td>
-                </tr>
+                var text = EligibilityMatcher.Describe(rule);
+                <li>
+                    <div class="grow">
+                        <a class="strong" asp-action="Details" asp-route-id="@rule.EligibilityCriteriaId">@text</a>
+                        <div class="meta">@EligibilityMatcher.FieldLabel(rule.Field) @rule.Operator @rule.RequiredValue</div>
+                    </div>
+                    <span class="chip @(rule.IsStrict ? "chip-info" : "chip-neutral")">@(rule.IsStrict ? "Strict" : "Flexible")</span>
+                    @if (isAdmin)
+                    {
+                        <span class="row tight">
+                            <a class="btn secondary small" asp-action="Edit" asp-route-id="@rule.EligibilityCriteriaId" asp-route-scholarshipId="@scholarshipId" aria-label="Edit rule: @text">Edit</a>
+                            <a class="btn danger small" asp-action="Delete" asp-route-id="@rule.EligibilityCriteriaId" asp-route-scholarshipId="@scholarshipId" aria-label="Delete rule: @text">Delete</a>
+                        </span>
+                    }
+                </li>
             }
-        </tbody>
-    </table>
-}
+        </ul>
+    }
+</section>
 
-<a asp-controller="Scholarships"
-   asp-action="Details"
-   asp-route-id="@scholarshipId">
-    Back to Scholarship
-</a>
+<div>
+    <a class="link" asp-controller="Scholarships" asp-action="@(isAdmin ? "Edit" : "Details")" asp-route-id="@scholarshipId">← Back to scholarship</a>
+</div>

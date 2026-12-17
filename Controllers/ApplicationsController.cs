@@ -1,4 +1,4 @@
-﻿using ISKOTrack.Data;
+using ISKOTrack.Data;
 using ISKOTrack.Models;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,16 +13,16 @@ public class ApplicationsController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IWebHostEnvironment _environment;
+    private readonly NotificationService _notifications;
 
     public ApplicationsController(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
-        IWebHostEnvironment environment)
+        NotificationService notifications)
     {
         _context = context;
         _userManager = userManager;
-        _environment = environment;
+        _notifications = notifications;
     }
 
     public async Task<IActionResult> Index()
@@ -67,6 +67,7 @@ public class ApplicationsController : Controller
             .Include(application => application.Scholarship)
             .Include(application => application.StatusHistory)
                 .ThenInclude(history => history.ChangedByUser)
+            .AsSplitQuery()
             .AsQueryable();
 
         if (User.IsInRole("Student"))
@@ -89,6 +90,16 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
+        ViewBag.Documents = await _context.ApplicationDocuments
+            .AsNoTracking()
+            .Where(document => document.ApplicationId == application.ApplicationId)
+            .ToListAsync();
+
+        ViewBag.Requirements = await _context.ScholarshipRequirements
+            .AsNoTracking()
+            .Where(requirement => requirement.ScholarshipId == application.ScholarshipId)
+            .ToListAsync();
+
         return View(application);
     }
 
@@ -100,19 +111,11 @@ public class ApplicationsController : Controller
             return BadRequest("Scholarship ID is required.");
         }
 
-        var scholarship = await _context.Scholarships
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
+        var scholarship = await LoadScholarshipAsync(scholarshipId.Value);
 
         if (scholarship == null)
         {
             return NotFound();
-        }
-
-        if (scholarship.PublicationStatus != "Active" || ScholarshipReminders.IsClosed(scholarship.Deadline))
-        {
-            TempData["Error"] = "This scholarship is closed.";
-            return RedirectToAction(nameof(Index));
         }
 
         var profile = await GetStudentProfileAsync();
@@ -125,12 +128,92 @@ public class ApplicationsController : Controller
             return RedirectToAction("Index", "StudentProfiles");
         }
 
-        var alreadyApplied = await _context.Applications.AnyAsync(
-            application =>
-                application.StudentProfileId == profile.StudentProfileId &&
-                application.ScholarshipId == scholarship.ScholarshipId);
+        var blocked = await CannotApplyReasonAsync(scholarship, profile);
 
-        if (alreadyApplied)
+        if (blocked != null)
+        {
+            TempData["Error"] = blocked;
+
+            return RedirectToAction(
+                "Details",
+                "Scholarships",
+                new { id = scholarship.ScholarshipId });
+        }
+
+        return View(scholarship);
+    }
+
+    [Authorize(Roles = "Student")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(int scholarshipId)
+    {
+        var scholarship = await LoadScholarshipAsync(scholarshipId);
+
+        if (scholarship == null)
+        {
+            return NotFound();
+        }
+
+        var profile = await GetStudentProfileAsync();
+
+        if (profile == null)
+        {
+            TempData["Error"] =
+                "Create your student profile first.";
+
+            return RedirectToAction("Index", "StudentProfiles");
+        }
+
+        var blocked = await CannotApplyReasonAsync(scholarship, profile);
+
+        if (blocked != null)
+        {
+            TempData["Error"] = blocked;
+
+            return RedirectToAction(
+                "Details",
+                "Scholarships",
+                new { id = scholarship.ScholarshipId });
+        }
+
+        var application = await _context.Applications
+            .FirstOrDefaultAsync(item =>
+                item.StudentProfileId == profile.StudentProfileId &&
+                item.ScholarshipId == scholarship.ScholarshipId);
+
+        var again = application != null;
+
+        if (application == null)
+        {
+            application = new ScholarshipApplication
+            {
+                StudentProfileId = profile.StudentProfileId,
+                ScholarshipId = scholarship.ScholarshipId
+            };
+
+            _context.Applications.Add(application);
+        }
+
+        application.SubmittedAtUtc = DateTime.UtcNow;
+        application.Status = ApplicationStatuses.Submitted;
+        application.AdminRemarks = null;
+
+        application.StatusHistory.Add(new ApplicationStatusHistory
+        {
+            ChangedByUserId = CurrentUserId(),
+            Status = ApplicationStatuses.Submitted,
+            ChangedAtUtc = DateTime.UtcNow,
+            Remarks = again
+                ? "Application submitted again by student."
+                : "Application submitted by student."
+        });
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
         {
             TempData["Error"] =
                 "You already applied for this scholarship.";
@@ -138,142 +221,65 @@ public class ApplicationsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        return View(await SubmissionViewModel(scholarship));
+        var hasRequirements = scholarship.Requirements.Count > 0;
+
+        TempData["Success"] = hasRequirements
+            ? "Application " + application.ReferenceNo
+                + " submitted. Now upload your documents."
+            : "Application " + application.ReferenceNo + " submitted.";
+
+        return hasRequirements
+            ? RedirectToAction(
+                "Index",
+                "ApplicationDocuments",
+                new { applicationId = application.ApplicationId })
+            : RedirectToAction(
+                nameof(Details),
+                new { id = application.ApplicationId });
     }
 
     [Authorize(Roles = "Student")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int scholarshipId, List<ApplicationUpload>? uploads)
+    public async Task<IActionResult> Cancel(int id)
     {
-        var scholarship = await _context.Scholarships
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
+        var userId = CurrentUserId();
 
-        if (scholarship == null)
+        var application = await _context.Applications
+            .Include(item => item.StudentProfile)
+            .FirstOrDefaultAsync(item =>
+                item.ApplicationId == id &&
+                item.StudentProfile!.UserId == userId);
+
+        if (application == null)
         {
             return NotFound();
         }
 
-        if (scholarship.PublicationStatus != "Active" || ScholarshipReminders.IsClosed(scholarship.Deadline))
-        {
-            TempData["Error"] = "This scholarship is closed.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        var profile = await GetStudentProfileAsync();
-
-        if (profile == null)
+        if (!application.IsPending)
         {
             TempData["Error"] =
-                "Create your student profile first.";
+                "Only a Pending application can be cancelled.";
 
-            return RedirectToAction("Index", "StudentProfiles");
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        var alreadyApplied = await _context.Applications.AnyAsync(
-            application =>
-                application.StudentProfileId == profile.StudentProfileId &&
-                application.ScholarshipId == scholarship.ScholarshipId);
+        application.Status = ApplicationStatuses.Withdrawn;
 
-        if (alreadyApplied)
-        {
-            ModelState.AddModelError(
-                "",
-                "You already applied for this scholarship.");
-        }
-
-        var model = await SubmissionViewModel(scholarship);
-        uploads ??= new List<ApplicationUpload>();
-        var allowedIds = model.Requirements.Select(r => r.RequirementId).ToHashSet();
-        if (uploads.Any(u => !allowedIds.Contains(u.RequirementId)) ||
-            uploads.GroupBy(u => u.RequirementId).Any(g => g.Count() > 1))
-            return BadRequest("The submitted document list is invalid.");
-
-        var files = uploads.ToDictionary(u => u.RequirementId, u => u.File);
-        foreach (var requirement in model.Requirements)
-        {
-            files.TryGetValue(requirement.RequirementId, out var file);
-            if (file == null || file.Length == 0)
+        _context.ApplicationStatusHistory.Add(
+            new ApplicationStatusHistory
             {
-                if (requirement.IsRequired)
-                    ModelState.AddModelError("", $"{requirement.Name}: Please select a document.");
-                continue;
-            }
+                ApplicationId = application.ApplicationId,
+                ChangedByUserId = userId,
+                Status = ApplicationStatuses.Withdrawn,
+                ChangedAtUtc = DateTime.UtcNow,
+                Remarks = "Application cancelled by student."
+            });
 
-            var error = await DocumentValidation.ValidateAsync(file, requirement);
-            if (error != null)
-                ModelState.AddModelError("", $"{requirement.Name}: {error}");
-        }
+        await _context.SaveChangesAsync();
 
-        if (!ModelState.IsValid)
-            return View(model);
-
-        var application = new ScholarshipApplication
-        {
-            StudentProfileId = profile.StudentProfileId,
-            ScholarshipId = scholarship.ScholarshipId,
-            SubmittedAtUtc = DateTime.UtcNow,
-            Status = ApplicationStatuses.Submitted
-        };
-
-        application.StatusHistory.Add(new ApplicationStatusHistory
-        {
-            ChangedByUserId = CurrentUserId(),
-            Status = ApplicationStatuses.Submitted,
-            ChangedAtUtc = DateTime.UtcNow,
-            Remarks = "Application submitted by student."
-        });
-
-        var savedFiles = new List<string>();
-        try
-        {
-            var root = Path.Combine(_environment.ContentRootPath, "App_Data", "application-documents");
-            foreach (var requirement in model.Requirements)
-            {
-                if (!files.TryGetValue(requirement.RequirementId, out var file) ||
-                    file == null || file.Length == 0) continue;
-
-                Directory.CreateDirectory(root);
-                var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-                var filename = Guid.NewGuid().ToString("N") + extension;
-                var fullPath = Path.Combine(root, filename);
-                savedFiles.Add(fullPath);
-                await using (var stream = new FileStream(fullPath, FileMode.CreateNew))
-                    await file.CopyToAsync(stream);
-
-                _context.ApplicationDocuments.Add(new ApplicationDocument
-                {
-                    Application = application,
-                    RequirementId = requirement.RequirementId,
-                    OriginalFileName = Path.GetFileName(file.FileName),
-                    StoredFilePath = "/private-application-documents/" + filename,
-                    ContentType = DocumentValidation.ContentType(file.FileName),
-                    FileSizeBytes = file.Length,
-                    UploadedAtUtc = DateTime.UtcNow,
-                    Status = ApplicationDocumentStatuses.Pending
-                });
-            }
-            _context.Applications.Add(application);
-            await _context.QueueStatusAsync(application, scholarship.Title);
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            foreach (var path in savedFiles) System.IO.File.Delete(path);
-            if (await _context.Applications.AsNoTracking().AnyAsync(a =>
-                a.StudentProfileId == profile.StudentProfileId && a.ScholarshipId == scholarshipId))
-            {
-                ModelState.AddModelError("", "You already applied for this scholarship.");
-                return View(model);
-            }
-            throw;
-        }
-        catch
-        {
-            foreach (var path in savedFiles) System.IO.File.Delete(path);
-            throw;
-        }
+        TempData["Success"] =
+            "Application " + application.ReferenceNo + " was cancelled.";
 
         return RedirectToAction(nameof(Index));
     }
@@ -292,6 +298,7 @@ public class ApplicationsController : Controller
         }
 
         var application = await _context.Applications
+            .Include(item => item.StudentProfile)
             .Include(item => item.Scholarship)
             .FirstOrDefaultAsync(item =>
                 item.ApplicationId == id);
@@ -301,20 +308,45 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
+        var previousStatus = application.Status;
+
         var newStatus = ApplicationStatuses.Normalize(status);
-        adminRemarks = adminRemarks?.Trim();
-        if (adminRemarks?.Length > 1000 ||
-            (newStatus == ApplicationStatuses.Rejected && string.IsNullOrWhiteSpace(adminRemarks)))
+
+        var remarks = string.IsNullOrWhiteSpace(adminRemarks)
+            ? null
+            : adminRemarks.Trim();
+
+        string? problem = null;
+
+        if (application.Status == ApplicationStatuses.Withdrawn)
         {
-            TempData["Error"] = "Enter remarks for a rejection. Remarks can contain up to 1,000 characters.";
+            problem =
+                "The student cancelled this application, so its status can no longer be changed.";
+        }
+        else if (newStatus == ApplicationStatuses.Withdrawn)
+        {
+            problem = "Only the student can cancel an application.";
+        }
+        else if (newStatus == ApplicationStatuses.Rejected
+            && remarks == null)
+        {
+            problem =
+                "Enter remarks before rejecting, so the student knows why.";
+        }
+        else if (remarks != null && remarks.Length > 1000)
+        {
+            problem = "Remarks must be 1000 characters or fewer.";
+        }
+
+        if (problem != null)
+        {
+            TempData["Error"] = problem;
+
             return RedirectToAction(nameof(Details), new { id });
         }
-        if (application.Status == newStatus && application.AdminRemarks == adminRemarks)
-            return RedirectToAction(nameof(Details), new { id });
 
         application.Status = newStatus;
-        application.AdminRemarks = adminRemarks;
-        await _context.QueueStatusAsync(application, application.Scholarship!.Title);
+        application.AdminRemarks = remarks;
 
         _context.ApplicationStatusHistory.Add(
             new ApplicationStatusHistory
@@ -323,23 +355,26 @@ public class ApplicationsController : Controller
                 ChangedByUserId = CurrentUserId(),
                 Status = newStatus,
                 ChangedAtUtc = DateTime.UtcNow,
-                Remarks = adminRemarks
+                Remarks = remarks
             });
+
+        if (application.StudentProfile != null
+            && newStatus != previousStatus)
+        {
+            _notifications.ApplicationStatusChanged(
+                application.StudentProfile.UserId,
+                application,
+                application.Scholarship?.Title ?? "your scholarship",
+                newStatus,
+                remarks,
+                Url.Action(nameof(Details), new { id }));
+        }
 
         await _context.SaveChangesAsync();
 
-        return RedirectToAction(nameof(Details), new { id });
-    }
+        TempData["Success"] = "Application status updated.";
 
-    private async Task<ApplicationSubmissionViewModel> SubmissionViewModel(Scholarship scholarship)
-    {
-        return new ApplicationSubmissionViewModel
-        {
-            Scholarship = scholarship,
-            Requirements = await _context.ScholarshipRequirements.AsNoTracking()
-                .Where(r => r.ScholarshipId == scholarship.ScholarshipId)
-                .OrderBy(r => r.RequirementId).ToListAsync()
-        };
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     private string CurrentUserId()
@@ -356,5 +391,69 @@ public class ApplicationsController : Controller
         return await _context.StudentProfiles
             .FirstOrDefaultAsync(profile =>
                 profile.UserId == userId);
+    }
+
+    private async Task<Scholarship?> LoadScholarshipAsync(int scholarshipId)
+    {
+        return await _context.Scholarships
+            .Include(item => item.Requirements)
+            .FirstOrDefaultAsync(item =>
+                item.ScholarshipId == scholarshipId);
+    }
+
+    private async Task<string?> CannotApplyReasonAsync(
+        Scholarship scholarship,
+        StudentProfile profile)
+    {
+        var today = DateTime.Today;
+        
+        if (profile.EnrollmentStatus == "Not Enrolled")
+        {
+            return "You cannot apply while your enrollment status is set to Not Enrolled. Update your Student Profile to Enrolled or Leave of Absence (LOA) first.";
+        }
+
+        if (!scholarship.IsPublished)
+        {
+            return "This scholarship is not open for applications.";
+        }
+
+        if (!scholarship.HasOpened(today))
+        {
+            return "Applications open on "
+                + scholarship.OpensAtUtc!.Value.ToString("MMMM d, yyyy")
+                + ".";
+        }
+
+        if (scholarship.IsClosed(today))
+        {
+            return "The deadline for this scholarship has passed.";
+        }
+
+        var existing = await _context.Applications
+            .AsNoTracking()
+            .Where(item =>
+                item.StudentProfileId == profile.StudentProfileId &&
+                item.ScholarshipId == scholarship.ScholarshipId)
+            .Select(item => item.Status)
+            .FirstOrDefaultAsync();
+
+        if (existing != null && existing != ApplicationStatuses.Withdrawn)
+        {
+            return "You already applied for this scholarship.";
+        }
+
+        var matches = await EligibilityMatcher.LoadAsync(
+            _context,
+            profile.UserId,
+            new[] { scholarship.ScholarshipId });
+
+        var match = matches.For(scholarship.ScholarshipId);
+
+        if (match != null && match.Level == MatchLevel.NotEligible)
+        {
+            return "You do not meet a required rule for this scholarship.";
+        }
+
+        return null;
     }
 }

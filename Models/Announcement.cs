@@ -7,9 +7,7 @@ namespace ISKOTrack.Models;
 
 public class Announcement
 {
-    [BindNever, ConcurrencyCheck]
-    public Guid? ImageId { get; set; }
-
+    [Key]
     public int AnnouncementId { get; set; }
 
     [Required]

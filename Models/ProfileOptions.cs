@@ -2,30 +2,17 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ISKOTrack.Models;
 
-// Shared by the Razor dropdowns and validation of direct form submissions.
+// Model-level checks for the profile dropdowns, so a direct form post with a value
+// that is not in the list fails validation too. The lists themselves live in FormRules,
+// which the Razor dropdowns also use.
 public static class ProfileOptions
 {
-    public static IReadOnlyList<string> Campuses { get; } = new[]
-    {
-        "Sta. Mesa", "Bataan", "Biñan", "Bansud", "Calauan",
-        "Lopez", "Maragondon", "Mulanay", "Parañaque",
-        "Pulilan", "Quezon City", "Ragay", "Sablayan", "San Juan",
-        "San Pedro", "Santa Maria", "Santa Rosa", "Santo Tomas",
-        "Taguig", "Unisan"
-    };
+    public static IReadOnlyList<string> Campuses => FormRules.Campuses;
 
-    public static IReadOnlyList<string> Colleges { get; } = new[]
-    {
-        "CAF", "CAL", "CADBE", "CBA", "CCIS", "CEA", "CE", "COC",
-        "COED", "CHK", "CL", "CPSPA", "CS", "CSSD", "CTHTM", "ITECH"
-    };
+    public static IReadOnlyList<string> Colleges { get; } =
+        FormRules.Colleges.Select(college => college.Code).ToArray();
 
-    // Annual household income in whole pesos.
-    public static IReadOnlyList<string> IncomeBrackets { get; } = new[]
-    {
-        "Below PHP 100,000", "PHP 100,000 - 149,999", "PHP 150,000 - 300,000",
-        "PHP 300,001 - 500,000", "Above PHP 500,000"
-    };
+    public static IReadOnlyList<string> IncomeBrackets => FormRules.IncomeBrackets;
 
     public static ValidationResult? Campus(string? value) =>
         Check(value, Campuses, "Select a campus from the list.");

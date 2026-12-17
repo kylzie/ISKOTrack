@@ -1,5 +1,4 @@
 using ISKOTrack.Data;
-using ISKOTrack.Services;
 using ISKOTrack.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -23,9 +22,15 @@ public class ScholarshipsController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var query = _context.Scholarships.AsNoTracking();
+        var query = _context.Scholarships
+            .AsNoTracking()
+            .AsQueryable();
+
         if (!User.IsInRole("Admin"))
-            query = query.Where(item => item.PublicationStatus == "Active");
+        {
+            query = query.Where(item =>
+                item.PublicationStatus == PublicationStatuses.Active);
+        }
 
         var scholarships = await query
             .OrderBy(item => item.Deadline)
@@ -79,16 +84,24 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        if (!await CanViewAsync(scholarship)) return NotFound();
+        if (!scholarship.IsPublished && !User.IsInRole("Admin"))
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var applied = userId != null &&
+                await _context.Applications.AnyAsync(application =>
+                    application.ScholarshipId == scholarship.ScholarshipId &&
+                    application.StudentProfile!.UserId == userId);
+
+            if (!applied)
+            {
+                return NotFound();
+            }
+        }
 
         if (User.IsInRole("Student"))
         {
             var userId = _userManager.GetUserId(User);
-
-            ViewBag.AlreadyApplied = userId != null &&
-                await _context.Applications.AnyAsync(a =>
-                    a.ScholarshipId == scholarship.ScholarshipId &&
-                    a.StudentProfile!.UserId == userId);
 
             ViewBag.IsSaved =
                 userId != null &&
@@ -106,30 +119,6 @@ public class ScholarshipsController : Controller
         return View(scholarship);
     }
 
-    private async Task<bool> CanViewAsync(Scholarship scholarship)
-    {
-        if (scholarship.PublicationStatus != "Active" && !User.IsInRole("Admin"))
-        {
-            var userId = _userManager.GetUserId(User);
-            var hasHistory = userId != null && (
-                await _context.SavedScholarships.AnyAsync(s => s.UserId == userId && s.ScholarshipId == scholarship.ScholarshipId) ||
-                await _context.Applications.AnyAsync(a => a.StudentProfile!.UserId == userId && a.ScholarshipId == scholarship.ScholarshipId));
-            return hasHistory;
-        }
-
-        return true;
-    }
-
-    [HttpGet]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Photo(int id)
-    {
-        var post = await _context.Scholarships.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.ScholarshipId == id);
-        if (post == null || !await CanViewAsync(post)) return NotFound();
-        return await this.ServeAsync(_context, post.ImageId);
-    }
-
     [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
@@ -140,16 +129,14 @@ public class ScholarshipsController : Controller
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(
-        [Bind("Title,Provider,Description,Deadline,PublicationStatus")]
-        Scholarship scholarship, IFormFile? image = null)
+        [Bind("Title,Provider,Description,AwardAmount,OpensAtUtc,Deadline,PublicationStatus")]
+        Scholarship scholarship)
     {
-        var photo = await PostImages.ReadAsync(image, false, ModelState);
         if (!ModelState.IsValid)
         {
             return View(scholarship);
         }
 
-        scholarship.ImageId = _context.ReplaceImage(null, photo);
         _context.Scholarships.Add(scholarship);
         await _context.SaveChangesAsync();
 
@@ -182,12 +169,17 @@ public class ScholarshipsController : Controller
     public async Task<IActionResult> Edit(
         int id,
         [Bind(
-            "ScholarshipId,Title,Provider,Description,Deadline,PublicationStatus")]
-        Scholarship scholarship, IFormFile? image = null, bool removeImage = false)
+            "ScholarshipId,Title,Provider,Description,AwardAmount,OpensAtUtc,Deadline,PublicationStatus")]
+        Scholarship scholarship)
     {
         if (id != scholarship.ScholarshipId)
         {
             return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(scholarship);
         }
 
         var existingScholarship =
@@ -200,16 +192,6 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        var photo = await PostImages.ReadAsync(image, removeImage, ModelState);
-        if (!ModelState.IsValid)
-        {
-            scholarship.ImageId = existingScholarship.ImageId;
-            return View(scholarship);
-        }
-        if (removeImage || photo != null)
-            existingScholarship.ImageId = _context.ReplaceImage(existingScholarship.ImageId, photo);
-
-        var previousStatus = existingScholarship.PublicationStatus;
         existingScholarship.Title =
             scholarship.Title;
 
@@ -222,28 +204,14 @@ public class ScholarshipsController : Controller
         existingScholarship.Deadline =
             scholarship.Deadline;
 
-        existingScholarship.PublicationStatus = scholarship.PublicationStatus;
+        existingScholarship.AwardAmount =
+            scholarship.AwardAmount;
 
-        if (previousStatus == "Active" && scholarship.PublicationStatus != "Active")
-        {
-            var profiles = await _context.StudentProfiles
-                .Where(p => _context.SavedScholarships.Any(s =>
-                        s.UserId == p.UserId && s.ScholarshipId == id) ||
-                    _context.Applications.Any(a =>
-                        a.StudentProfileId == p.StudentProfileId && a.ScholarshipId == id))
-                .Where(p => !_context.NotificationPreferences.Any(o =>
-                    o.StudentProfileId == p.StudentProfileId && !o.Availability))
-                .Select(p => p.StudentProfileId)
-                .ToListAsync();
-            foreach (var profileId in profiles)
-                _context.Notifications.Add(new Notification
-                {
-                    StudentProfileId = profileId,
-                    Kind = NoticeKind.Availability,
-                    ScholarshipId = id,
-                    Message = $"{scholarship.Title} is no longer accepting new applications."
-                });
-        }
+        existingScholarship.OpensAtUtc =
+            scholarship.OpensAtUtc;
+
+        existingScholarship.PublicationStatus =
+            scholarship.PublicationStatus;
 
         await _context.SaveChangesAsync();
 
@@ -288,7 +256,17 @@ public class ScholarshipsController : Controller
             return NotFound();
         }
 
-        _context.ReplaceImage(scholarship.ImageId, null);
+        var hasApplications = await _context.Applications
+            .AnyAsync(application => application.ScholarshipId == id);
+
+        if (hasApplications)
+        {
+            TempData["Error"] =
+                "This scholarship already has applications, so it cannot be deleted. Set it to Inactive instead.";
+
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
         _context.Scholarships.Remove(scholarship);
         await _context.SaveChangesAsync();
 

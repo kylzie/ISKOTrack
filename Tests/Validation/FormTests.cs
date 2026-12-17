@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.RegularExpressions;
 using ISKOTrack.Data;
 using ISKOTrack.Models;
@@ -51,6 +51,8 @@ public class FormTests
         builder.Services.AddSingleton<TimeProvider>(time);
         builder.Services.AddSingleton<EmailCodes>();
         builder.Services.AddScoped<AccountLookup>();
+        builder.Services.AddMemoryCache();
+        builder.Services.AddScoped<NotificationService>(); // used by the notification bell
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorPages();
         app = builder.Build();
@@ -124,7 +126,7 @@ public class FormTests
     public async Task ChooseRoleBeforeCredentials(string page)
     {
         var html = await client.GetStringAsync("/Identity/Account/" + page + "?returnUrl=%2FScholarships");
-        Assert.That(html, Does.Contain("Are you a student or a faculty member?"));
+        Assert.That(html, Does.Contain("id=\"role-heading\"")); // the role choice screen
         Assert.That(html, Does.Contain("accountType=Student").And.Contain("accountType=Faculty"));
         Assert.That(html, Does.Contain("returnUrl="));
         Assert.That(html, Does.Not.Contain("type=\"password\""));

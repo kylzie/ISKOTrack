@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using ISKOTrack.Data;
 using ISKOTrack.Models;
@@ -15,6 +15,9 @@ namespace ISKOTrack.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
 
+        private static readonly string[] AllowedEnrollmentStatuses =
+            { "Enrolled", "LOA", "Not Enrolled" };
+
         public StudentProfilesController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager)
@@ -28,6 +31,59 @@ namespace ISKOTrack.Controllers
             return _userManager.GetUserId(User)
                 ?? throw new System.InvalidOperationException(
                     "The current user could not be found.");
+        }
+
+        private void ValidateChoices(StudentProfile profile)
+        {
+            if (!FormRules.Campuses.Contains(profile.Campus))
+            {
+                ModelState.AddModelError(
+                    nameof(StudentProfile.Campus),
+                    "Choose a campus from the list.");
+            }
+
+            if (!FormRules.Colleges.Any(college => college.Code == profile.College))
+            {
+                ModelState.AddModelError(
+                    nameof(StudentProfile.College),
+                    "Choose a college from the list.");
+            }
+
+            if (!FormRules.IncomeBrackets.Contains(profile.IncomeBracket))
+            {
+                ModelState.AddModelError(
+                    nameof(StudentProfile.IncomeBracket),
+                    "Choose an income bracket from the list.");
+            }
+
+            if (!AllowedEnrollmentStatuses.Contains(profile.EnrollmentStatus))
+            {
+                ModelState.AddModelError(
+                    nameof(StudentProfile.EnrollmentStatus),
+                    "Choose a valid enrollment status.");
+            }
+
+            if (profile.EnrollmentStatus == "Enrolled" || profile.EnrollmentStatus == "LOA")
+            {
+                if (string.IsNullOrWhiteSpace(profile.EnrolledSchoolYear))
+                {
+                    ModelState.AddModelError(
+                        nameof(StudentProfile.EnrolledSchoolYear),
+                        "Select your School Year.");
+                }
+
+                if (string.IsNullOrWhiteSpace(profile.EnrolledSemester))
+                {
+                    ModelState.AddModelError(
+                        nameof(StudentProfile.EnrolledSemester),
+                        "Select your Semester.");
+                }
+            }
+            else
+            {
+                profile.EnrolledSchoolYear = null;
+                profile.EnrolledSemester = null;
+            }
         }
 
         public async Task<IActionResult> Index()
@@ -80,6 +136,7 @@ namespace ISKOTrack.Controllers
             return View(new StudentProfile { StudentNumber = account.RegisteredStudentNumber ?? "" });
         }
 
+        // The student number given at registration is reserved for this account.
         private async Task<ApplicationUser> CheckNumberAsync(string userId, StudentProfile profile)
         {
             var account = await _context.Users.SingleAsync(u => u.Id == userId);
@@ -104,7 +161,7 @@ namespace ISKOTrack.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             [Bind(
-                "StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket")]
+                "StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket,EnrollmentStatus,EnrolledSchoolYear,EnrolledSemester")]
             StudentProfile profile)
         {
             var userId = CurrentUserId();
@@ -136,6 +193,8 @@ namespace ISKOTrack.Controllers
                     "StudentNumber",
                     "This PUP student number is already registered.");
             }
+
+            ValidateChoices(profile);
 
             if (!ModelState.IsValid)
             {
@@ -183,7 +242,7 @@ namespace ISKOTrack.Controllers
         public async Task<IActionResult> Edit(
             int id,
             [Bind(
-                "StudentProfileId,StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket")]
+                "StudentProfileId,StudentNumber,Campus,College,Program,YearLevel,Gwa,IncomeBracket,EnrollmentStatus,EnrolledSchoolYear,EnrolledSemester")]
             StudentProfile profile)
         {
             if (id != profile.StudentProfileId)
@@ -223,6 +282,8 @@ namespace ISKOTrack.Controllers
                     "This PUP student number is already registered.");
             }
 
+            ValidateChoices(profile);
+
             if (!ModelState.IsValid)
             {
                 return View(profile);
@@ -236,6 +297,9 @@ namespace ISKOTrack.Controllers
             existingProfile.YearLevel = profile.YearLevel;
             existingProfile.Gwa = profile.Gwa;
             existingProfile.IncomeBracket = profile.IncomeBracket;
+            existingProfile.EnrollmentStatus = profile.EnrollmentStatus;
+            existingProfile.EnrolledSchoolYear = profile.EnrolledSchoolYear;
+            existingProfile.EnrolledSemester = profile.EnrolledSemester;
 
             await _context.SaveChangesAsync();
 
@@ -275,14 +339,11 @@ namespace ISKOTrack.Controllers
                     item.StudentProfileId == id &&
                     item.UserId == userId);
 
-            if (profile == null)
+            if (profile != null)
             {
-                return NotFound();
+                _context.StudentProfiles.Remove(profile);
+                await _context.SaveChangesAsync();
             }
-
-            _context.StudentProfiles.Remove(profile);
-            await _context.SaveChangesAsync();
-
             return RedirectToAction(nameof(Index));
         }
     }

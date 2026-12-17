@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ISKOTrack.Models;
@@ -45,4 +45,8 @@ public class ApplicationDocument
 
     [StringLength(1000)]
     public string? AdminRemarks { get; set; }
+
+    [NotMapped]
+    public bool IsImage =>
+        ContentType.StartsWith("image/", StringComparison.Ordinal);
 }

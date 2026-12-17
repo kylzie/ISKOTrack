@@ -1,61 +1,25 @@
 @model ISKOTrack.Models.ScholarshipRequirement
-
 @{
+    Layout = "_AppLayout";
     var scholarship = (ISKOTrack.Models.Scholarship)ViewBag.Scholarship;
-    ViewData["Title"] = "Add Requirement";
+    ViewData["Title"] = "Add requirement";
+    ViewData["Active"] = "scholarships";
+}
+@section Crumbs {
+    <a asp-controller="Scholarships" asp-action="Index">Scholarships</a> / <a asp-action="Index" asp-route-scholarshipId="@scholarship.ScholarshipId">@scholarship.Title</a> / Add requirement
 }
 
-<h1>Add Requirement</h1>
-<h4>@scholarship.Title</h4>
-
-<form asp-action="Create" method="post">
-    <input type="hidden"
-           asp-for="ScholarshipId" />
-
-    <div asp-validation-summary="ModelOnly"
-         class="text-danger"></div>
-
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name"
-              class="text-danger"></span>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="card narrow-form">
+    <input type="hidden" asp-for="ScholarshipId" />
+    <partial name="_Form" model="Model" />
+    <div class="form-actions">
+        <button type="submit" class="btn">Add requirement</button>
+        <a class="btn secondary" asp-action="Index" asp-route-scholarshipId="@Model.ScholarshipId">Cancel</a>
     </div>
-
-    <div class="form-check mb-3">
-        <input asp-for="IsRequired"
-               class="form-check-input" />
-        <label asp-for="IsRequired"
-               class="form-check-label">
-        </label>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="AllowedFileTypes"
-               class="form-label">
-        </label>
-        <input asp-for="AllowedFileTypes"
-               class="form-control"
-               placeholder="pdf,jpg,png" />
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="MaxFileSizeBytes"
-               class="form-label">
-        </label>
-        <input asp-for="MaxFileSizeBytes"
-               class="form-control"
-               type="number" />
-    </div>
-
-    <button type="submit"
-            class="btn btn-primary">
-        Add
-    </button>
-
-    <a asp-action="Index"
-       asp-route-scholarshipId="@Model.ScholarshipId"
-       class="btn btn-secondary">
-        Cancel
-    </a>
 </form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

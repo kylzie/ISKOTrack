@@ -1,8 +1,9 @@
-﻿@page
+@page
 @model RegisterModel
-
 @{
     ViewData["Title"] = "Register";
+    ViewData["Nav"] = "register";
+    ViewData["Bare"] = true;
 }
 
 @if (Model.AccountType is not ("Student" or "Faculty"))
@@ -10,139 +11,99 @@
     <partial name="_AccountChoice" model='@("Register")' />
     return;
 }
-<a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Choose another role</a>
+
 @if (Model.AccountType == "Faculty")
 {
-    <section class="col-lg-7 mt-3">
-        <h1>Faculty access</h1>
-        <p>Faculty accounts are issued by the scholarship office. Contact the office through its official channel and provide your full name, department and institutional email address.</p>
-        <p>Once the office confirms your access, log in using your authorized email. Never share your password or verification code.</p>
-        <a class="btn btn-primary" asp-page="./Login" asp-route-accountType="Faculty" asp-route-returnUrl="@Model.ReturnUrl">Log in as a faculty member</a>
+    <section class="auth">
+        <div class="auth-card">
+            <div class="auth-panel">
+                <partial name="_AuthBrand" />
+                <a class="again" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Choose another role</a>
+            </div>
+            <div class="auth-form">
+                <div><span class="tag">Faculty access</span></div>
+                <div><h1>Faculty accounts</h1></div>
+                <p class="note">Faculty accounts are issued by the scholarship office. Contact the office through its official channel and give your full name, department and institutional email address.</p>
+                <p class="note">Once the office confirms your access, log in with your authorized email. Never share your password or one-time code.</p>
+                <a class="btn block" asp-page="./Login" asp-route-accountType="Faculty" asp-route-returnUrl="@Model.ReturnUrl">Log in as a faculty member</a>
+            </div>
+        </div>
     </section>
     return;
 }
-<h1 class="mt-3">Student registration</h1>
 
-<div class="row">
-    <div class="col-md-4">
-        <form id="registerForm" asp-route-accountType="Student"
-              asp-route-returnUrl="@Model.ReturnUrl"
-              method="post">
-
-            <h2>Create a new account.</h2>
-            <hr />
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"
-                 role="alert">
+<section class="auth">
+    <div class="auth-card flip compact">
+        <div class="auth-panel">
+            <partial name="_AuthBrand" />
+            <div class="ask">Already have an account?</div>
+            <a class="ghost" asp-page="./Login" asp-route-accountType="Student" asp-route-returnUrl="@Model.ReturnUrl">Log in</a>
+            <a class="again" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Choose another role</a>
+        </div>
+        <div class="auth-form">
+            <div class="form-top">
+                <span class="tag">Student registration</span>
+                <h1>Welcome!</h1>
+                <div class="sub">Register with your PUP details and personal Gmail</div>
             </div>
 
-            <p class="form-text">Use letters, spaces, periods and hyphens. Full name must be at most 100 characters including spaces.</p>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.FirstName"
-                       class="form-control"
-                       autocomplete="given-name"
-                       placeholder="First Name" />
+            <form id="registerForm" asp-route-accountType="Student" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-bad" role="alert"></div>
 
-                <label asp-for="Input.FirstName"></label>
+                <p class="req-note"><span class="req" aria-hidden="true">*</span> Required field</p>
 
-                <span asp-validation-for="Input.FirstName"
-                      class="text-danger">
-                </span>
-            </div>
+                <div class="form-grid three" data-limit-group="name" data-limit-max="100">
+                    <label class="field"><span class="lbl">First name <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.FirstName" autocomplete="given-name" aria-required="true" maxlength="100" placeholder="Juan" />
+                        <span asp-validation-for="Input.FirstName" class="field-error"></span>
+                    </label>
+                    <label class="field"><span class="lbl">Middle name <span class="hint">(optional)</span></span>
+                        <input asp-for="Input.MiddleName" autocomplete="additional-name" maxlength="100" placeholder="Santos" />
+                        <span asp-validation-for="Input.MiddleName" class="field-error"></span>
+                    </label>
+                    <label class="field"><span class="lbl">Last name <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.LastName" autocomplete="family-name" aria-required="true" maxlength="100" placeholder="Dela Cruz" />
+                        <span asp-validation-for="Input.LastName" class="field-error"></span>
+                    </label>
+                </div>
+                <span class="field-error" data-limit-error="name" role="alert"></span>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.MiddleName"
-                       class="form-control"
-                       autocomplete="additional-name"
-                       placeholder="Middle Name" />
+                <div class="form-grid two">
+                    <label class="field"><span class="lbl">PUP student number <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.StudentNumber" autocomplete="off" maxlength="20" aria-required="true" placeholder="2025-04611-MN-0" data-uppercase />
+                        <span asp-validation-for="Input.StudentNumber" class="field-error"></span>
+                    </label>
+                    <label class="field"><span class="lbl">PUP webmail <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.PupWebmail" type="email" autocomplete="off" maxlength="256" aria-required="true" placeholder="name@@iskolarngbayan.pup.edu.ph" />
+                        <span asp-validation-for="Input.PupWebmail" class="field-error"></span>
+                    </label>
+                </div>
 
-                <label asp-for="Input.MiddleName"></label>
-
-                <span asp-validation-for="Input.MiddleName"
-                      class="text-danger">
-                </span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.LastName"
-                       class="form-control"
-                       autocomplete="family-name"
-                       placeholder="Last Name" />
-
-                <label asp-for="Input.LastName"></label>
-
-                <span asp-validation-for="Input.LastName"
-                      class="text-danger">
-                </span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.StudentNumber" class="form-control" placeholder="2025-04611-MN-0" />
-                <label asp-for="Input.StudentNumber"></label>
-                <span asp-validation-for="Input.StudentNumber" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.PupWebmail" class="form-control" autocomplete="off"
-                       placeholder="name@@iskolarngbayan.pup.edu.ph" />
-                <label asp-for="Input.PupWebmail"></label>
-                <span asp-validation-for="Input.PupWebmail" class="text-danger"></span>
-            </div>
-            <p class="form-text">Your PUP webmail is for school records only. Use your personal Gmail for login, one-time codes and password recovery.</p>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email"
-                       class="form-control"
-                       autocomplete="username"
-                       aria-required="true"
-                       placeholder="name@gmail.com" />
-
-                <label asp-for="Input.Email">Personal Gmail</label>
-
-                <span asp-validation-for="Input.Email"
-                      class="text-danger">
-                </span>
-            </div>
-
-            <p class="form-text">Use 8–100 characters with uppercase and lowercase letters, a number and a symbol.</p>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password"
-                       class="form-control"
-                       autocomplete="new-password"
-                       aria-required="true"
-                       placeholder="Password" />
-
-                <label asp-for="Input.Password">Password</label>
-
-                <span asp-validation-for="Input.Password"
-                      class="text-danger">
-                </span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword"
-                       class="form-control"
-                       autocomplete="new-password"
-                       aria-required="true"
-                       placeholder="Confirm Password" />
-
-                <label asp-for="Input.ConfirmPassword">
-                    Confirm Password
+                <label class="field"><span class="lbl">Personal Gmail <span class="req" aria-hidden="true">*</span></span>
+                    <input asp-for="Input.Email" type="email" autocomplete="username" maxlength="256" aria-required="true" placeholder="name@gmail.com" />
+                    <span class="hint">Your PUP webmail is for school records only. Your personal Gmail is used for login, one-time codes and password recovery.</span>
+                    <span asp-validation-for="Input.Email" class="field-error"></span>
                 </label>
 
-                <span asp-validation-for="Input.ConfirmPassword"
-                      class="text-danger">
-                </span>
-            </div>
+                <div class="form-grid two">
+                    <label class="field"><span class="lbl">Create password <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.Password" autocomplete="new-password" maxlength="100" aria-required="true" placeholder="At least 8 characters" />
+                        <span asp-validation-for="Input.Password" class="field-error"></span>
+                    </label>
+                    <label class="field"><span class="lbl">Re-type password <span class="req" aria-hidden="true">*</span></span>
+                        <input asp-for="Input.ConfirmPassword" autocomplete="new-password" maxlength="100" aria-required="true" placeholder="Re-type password" />
+                        <span asp-validation-for="Input.ConfirmPassword" class="field-error"></span>
+                    </label>
+                </div>
+                <p class="note">Use 8 to 100 characters with uppercase and lowercase letters, a number and a symbol.</p>
 
-            <partial name="_Code" model='@("registration")' />
-            <button id="registerSubmit"
-                    type="submit"
-                    class="w-100 btn btn-lg btn-primary">
-                Register
-            </button>
-        </form>
+                <partial name="_Code" model='@("registration")' />
+
+                <button id="registerSubmit" type="submit" class="btn block">Create account</button>
+            </form>
+        </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

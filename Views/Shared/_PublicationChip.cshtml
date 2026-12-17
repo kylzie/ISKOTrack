@@ -1,0 +1,7 @@
+@model string
+@{
+    var cls = Model == ISKOTrack.Models.PublicationStatuses.Active ? "chip-good"
+        : Model == ISKOTrack.Models.PublicationStatuses.Inactive ? "chip-bad"
+        : "chip-neutral";
+}
+<span class="chip @cls">@Model</span>

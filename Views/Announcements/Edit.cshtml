@@ -1,43 +1,22 @@
 @model ISKOTrack.Models.Announcement
-
 @{
-    ViewData["Title"] = "Edit Announcement";
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Edit announcement";
+    ViewData["Active"] = "announcements";
+}
+@section Crumbs {
+    <a asp-action="Index">Announcements</a> / Edit
 }
 
-<h1>Edit Announcement</h1>
-
-<form enctype="multipart/form-data" asp-action="Edit" method="post">
-            <partial name="_PostImageInput" model='@(Model.ImageId.HasValue ? Url.Action("Photo", "Announcements", new { id = Model.AnnouncementId }) : string.Empty)' />
+<form asp-action="Edit" method="post" class="card narrow-form">
     <input type="hidden" asp-for="AnnouncementId" />
-
-    <div asp-validation-summary="ModelOnly"
-         class="text-danger"></div>
-
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label"></label>
-        <input asp-for="Title" class="form-control" />
-        <span asp-validation-for="Title"
-              class="text-danger"></span>
+    <partial name="_Form" model="Model" />
+    <div class="form-actions">
+        <button type="submit" class="btn">Save changes</button>
+        <a class="btn secondary" asp-action="Index">Cancel</a>
     </div>
-
-    <div class="mb-3">
-        <label asp-for="Body" class="form-label"></label>
-        <textarea asp-for="Body"
-                  class="form-control"
-                  rows="6"></textarea>
-        <span asp-validation-for="Body"
-              class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">
-        Save Changes
-    </button>
-
-    <a asp-action="Index" class="btn btn-secondary">
-        Cancel
-    </a>
 </form>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

@@ -7,8 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ISKOTrack.Areas.Identity.Pages.Account;
 
-public class LoginModel(AccountLookup lookup, EmailCodes codes, SignInManager<ApplicationUser> signIn,
-    UserManager<ApplicationUser> users) : PageModel
+public class LoginModel(AccountLookup lookup, EmailCodes codes, SignInManager<ApplicationUser> signIn) : PageModel
 {
     public string AccountType => Request.Query["accountType"].ToString();
 
@@ -34,8 +33,7 @@ public class LoginModel(AccountLookup lookup, EmailCodes codes, SignInManager<Ap
         {
             var result = await signIn.PasswordSignInAsync(user, Password, RememberMe, lockoutOnFailure: true);
             var target = Url.IsLocalUrl(returnUrl) ? returnUrl! :
-                Url.Action("Index", await users.IsInRoleAsync(user, "Admin") ? "AdminDashboard" : "StudentDashboard",
-                    new { area = "" })!;
+                Url.Action("Index", "Dashboard", new { area = "" })!;
             if (result.Succeeded) return LocalRedirect(target);
             if (result.RequiresTwoFactor)
                 return RedirectToPage("./LoginWith2fa", new { returnUrl = target, rememberMe = RememberMe });
