@@ -60,7 +60,8 @@ public class FormTests
         app.UseAuthentication();
         app.Use(async (ctx, next) =>
         {
-            if (ctx.Request.Path.StartsWithSegments("/StudentProfiles"))
+            if (ctx.Request.Path.StartsWithSegments("/StudentProfiles") ||
+                ctx.Request.Path.StartsWithSegments("/Identity/Account/Manage"))
                 ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[] {
                     new Claim(ClaimTypes.NameIdentifier, "student"),
                     new Claim(ClaimTypes.Name, "Student"),
@@ -297,6 +298,70 @@ public class FormTests
         Assert.That(first, Is.EqualTo(302));
         Assert.That(duplicate, Is.EqualTo(200));
         Assert.That(await db.UserRoles.CountAsync(), Is.EqualTo(1));
+    }
+
+    private async Task<StudentProfile> AddOwnProfileAsync()
+    {
+        var profile = new StudentProfile {
+            UserId = "student", StudentNumber = "2025-04611-MN-0", Campus = "Taguig",
+            College = "CCIS", Program = "BSIT", YearLevel = 1, Gwa = 1.25m,
+            IncomeBracket = "Below PHP 100,000"
+        };
+        db.StudentProfiles.Add(profile);
+        await db.SaveChangesAsync();
+        return profile;
+    }
+
+    [Test]
+    public async Task DeleteProfileWithApplicationsIsBlocked()
+    {
+        // Arrange: the student's profile has one application
+        var profile = await AddOwnProfileAsync();
+        var scholarship = new Scholarship {
+            Title = "Test Grant", Provider = "CHED", Deadline = DateTime.Today.AddDays(30)
+        };
+        db.Scholarships.Add(scholarship);
+        await db.SaveChangesAsync();
+        db.Applications.Add(new ScholarshipApplication {
+            StudentProfileId = profile.StudentProfileId, ScholarshipId = scholarship.ScholarshipId
+        });
+        await db.SaveChangesAsync();
+
+        // Act
+        var result = await Post($"/StudentProfiles/Delete/{profile.StudentProfileId}",
+            new() { ["StudentProfileId"] = profile.StudentProfileId.ToString() });
+
+        // Assert: redirected with a message, not a server error, and the profile is kept
+        Assert.That(result, Is.EqualTo(302));
+        db.ChangeTracker.Clear();
+        Assert.That(await db.StudentProfiles.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task DeleteProfileWithoutApplicationsSucceeds()
+    {
+        var profile = await AddOwnProfileAsync();
+
+        var result = await Post($"/StudentProfiles/Delete/{profile.StudentProfileId}",
+            new() { ["StudentProfileId"] = profile.StudentProfileId.ToString() });
+
+        Assert.That(result, Is.EqualTo(302));
+        db.ChangeTracker.Clear();
+        Assert.That(await db.StudentProfiles.CountAsync(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task EmailPageShowsLoginEmailWithoutChangeForm()
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == "student");
+        user.Email = StudentEmail;
+        await db.SaveChangesAsync();
+
+        var html = await client.GetStringAsync("/Identity/Account/Manage/Email");
+
+        Assert.That(html, Does.Contain(StudentEmail));
+        Assert.That(html, Does.Not.Contain("NewEmail"));
+        Assert.That(html, Does.Not.Contain("ChangeEmail"));
     }
 
     [Test]

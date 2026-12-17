@@ -339,11 +339,26 @@ namespace ISKOTrack.Controllers
                     item.StudentProfileId == id &&
                     item.UserId == userId);
 
-            if (profile != null)
+            if (profile == null)
             {
-                _context.StudentProfiles.Remove(profile);
-                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
             }
+
+            // Applications keep a link to the profile, so it cannot be deleted while any exist.
+            var hasApplications = await _context.Applications
+                .AnyAsync(application => application.StudentProfileId == profile.StudentProfileId);
+
+            if (hasApplications)
+            {
+                TempData["Error"] =
+                    "Your profile has scholarship applications, so it cannot be deleted. Edit it instead.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.StudentProfiles.Remove(profile);
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
     }
