@@ -26,10 +26,18 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="app">
         <aside class="sidebar @(isAdmin ? "admin" : null)">
-            <a class="brand" asp-area="" asp-controller="Dashboard" asp-action="Index" aria-label="ISKOTrack dashboard">
-                <partial name="_Wordmark" model='"sm"' />
-                <div class="brand-sub">@(isAdmin ? "Admin Console" : "PUP Scholarship Portal")</div>
-            </a>
+            <div class="side-top">
+                <a class="brand" asp-area="" asp-controller="Dashboard" asp-action="Index" aria-label="ISKOTrack dashboard">
+                    <partial name="_Wordmark" model='"sm"' />
+                    <div class="brand-sub">@(isAdmin ? "Admin Console" : "PUP Scholarship Portal")</div>
+                </a>
+                @* Shown on phones only: opens and closes the menu below. *@
+                <button type="button" class="menu-toggle" aria-controls="side-menu" aria-expanded="false" data-menu-toggle>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                    <span>Menu</span>
+                </button>
+            </div>
+            <div class="side-menu" id="side-menu">
             <nav aria-label="@(isAdmin ? "Admin" : "Student") navigation" style="display:contents;">
                 <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="@Cls("dashboard")" aria-current="@Cur("dashboard")"><partial name="_Icon" model='"grid"' />Dashboard</a>
                 @if (isAdmin)
@@ -52,6 +60,7 @@
             <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post" class="logout">
                 <button type="submit" class="navlink"><partial name="_Icon" model='"out"' />Log out</button>
             </form>
+            </div>
         </aside>
         <div class="main">
             <header class="page-head">

@@ -1,6 +1,18 @@
 (function () {
   'use strict';
 
+  document.documentElement.classList.add('js');
+
+  // Phone menu: the Menu button opens and closes the sidebar links.
+  document.querySelectorAll('[data-menu-toggle]').forEach(function (button) {
+    var sidebar = button.closest('.sidebar');
+    if (!sidebar) return;
+    button.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
   document.addEventListener('submit', function (e) {
     var msg = e.target.getAttribute && e.target.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) e.preventDefault();
