@@ -13,7 +13,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql =>
+        // Azure SQL can drop a connection for a moment; retry instead of failing the request.
+        sql.EnableRetryOnFailure()));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -27,7 +29,16 @@ builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IStudentProfileService, StudentProfileService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
-builder.Services.AddScoped<IFileStore, LocalFileStore>();
+// Uploads go under wwwroot by default. On Azure, set Uploads:Root to a folder that survives
+// redeploys, such as D:\home\data\iskotrack (Windows) or /home/data/iskotrack (Linux).
+builder.Services.AddScoped<IFileStore>(services =>
+{
+    var root = builder.Configuration["Uploads:Root"];
+
+    return string.IsNullOrWhiteSpace(root)
+        ? new LocalFileStore(services.GetRequiredService<IWebHostEnvironment>())
+        : new LocalFileStore(root);
+});
 
 // One-time codes for registration and login (sent through the Smtp settings in User Secrets)
 builder.Services.AddSingleton(TimeProvider.System);
@@ -46,10 +57,15 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+// Create the database tables on startup when Database:MigrateOnStartup is true (used on Azure).
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
-    app.UseMigrationsEndPoint();
+    using var migrateScope = app.Services.CreateScope();
+    await migrateScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
 
+// Roles and the admin account are needed in every environment, not only on this PC.
+{
     using var scope = app.Services.CreateScope();
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -82,7 +98,7 @@ if (app.Environment.IsDevelopment())
         if (admin == null && string.IsNullOrWhiteSpace(adminPassword))
         {
             app.Logger.LogWarning(
-                "The admin account was not created. Add SeedAdminPassword to User Secrets.");
+                "The admin account was not created. Add SeedAdminPassword to User Secrets (or the host's app settings).");
         }
         else if (admin == null)
         {
@@ -115,6 +131,11 @@ if (app.Environment.IsDevelopment())
             }
         }
     }
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseMigrationsEndPoint();
 }
 else
 {

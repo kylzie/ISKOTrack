@@ -207,58 +207,62 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
                 LastName = lastName
             };
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+            // The account and its Student role are saved together. Azure SQL retries a dropped
+            // connection, so the transaction runs inside the execution strategy.
+            var strategy = _context.Database.CreateExecutionStrategy();
 
-            await _userStore.SetUserNameAsync(
-                user,
-                Input.Email,
-                CancellationToken.None);
-
-            await _emailStore.SetEmailAsync(
-                user,
-                Input.Email,
-                CancellationToken.None);
-
-            IdentityResult createResult;
-            try
+            var errors = await strategy.ExecuteAsync(async () =>
             {
-                createResult = await _userManager.CreateAsync(user, Input.Password);
-            }
-            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
-            {
-                ModelState.AddModelError(string.Empty, "This email or student information is already registered.");
-                return Page();
-            }
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
 
-            if (!createResult.Succeeded)
-            {
-                foreach (var error in createResult.Errors)
+                await _userStore.SetUserNameAsync(
+                    user,
+                    Input.Email,
+                    CancellationToken.None);
+
+                await _emailStore.SetEmailAsync(
+                    user,
+                    Input.Email,
+                    CancellationToken.None);
+
+                IdentityResult createResult;
+                try
                 {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
+                    createResult = await _userManager.CreateAsync(user, Input.Password);
+                }
+                catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+                {
+                    return new List<string> { "This email or student information is already registered." };
+                }
+
+                if (!createResult.Succeeded)
+                {
+                    return createResult.Errors.Select(error => error.Description).ToList();
+                }
+
+                var roleResult =
+                    await _userManager.AddToRoleAsync(user, "Student");
+
+                if (!roleResult.Succeeded)
+                {
+                    return roleResult.Errors.Select(error => error.Description).ToList();
+                }
+
+                await transaction.CommitAsync();
+
+                return new List<string>();
+            });
+
+            if (errors.Count > 0)
+            {
+                foreach (var error in errors)
+                {
+                    ModelState.AddModelError(string.Empty, error);
                 }
 
                 return Page();
             }
-
-            var roleResult =
-                await _userManager.AddToRoleAsync(user, "Student");
-
-            if (!roleResult.Succeeded)
-            {
-                foreach (var error in roleResult.Errors)
-                {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
-                }
-
-                return Page();
-            }
-
-            await transaction.CommitAsync();
 
             _logger.LogInformation(
                 "A new student account was created.");
