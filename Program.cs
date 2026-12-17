@@ -25,6 +25,9 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
+builder.Services.AddScoped<IStudentProfileService, StudentProfileService>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<IFileStore, LocalFileStore>();
 
 // One-time codes for registration and login (sent through the Smtp settings in User Secrets)
 builder.Services.AddSingleton(TimeProvider.System);

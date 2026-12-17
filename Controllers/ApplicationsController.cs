@@ -1,54 +1,33 @@
-﻿using ISKOTrack.Data;
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 [Authorize]
 public class ApplicationsController : Controller
 {
-    private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IApplicationService _applications;
 
     public ApplicationsController(
-        ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         IApplicationService applications)
     {
-        _context = context;
         _userManager = userManager;
         _applications = applications;
     }
 
     public async Task<IActionResult> Index()
     {
-        var query = _context.Applications
-            .AsNoTracking()
-            .Include(application => application.StudentProfile)
-                .ThenInclude(profile => profile!.User)
-            .Include(application => application.Scholarship)
-            .AsQueryable();
-
-        if (User.IsInRole("Student"))
-        {
-            var userId = CurrentUserId();
-
-            query = query.Where(application =>
-                application.StudentProfile!.UserId == userId);
-        }
-        else if (!User.IsInRole("Admin"))
+        if (!User.IsInRole("Student") && !User.IsInRole("Admin"))
         {
             return Forbid();
         }
 
-        var applications = await query
-            .OrderByDescending(application => application.SubmittedAtUtc)
-            .ToListAsync();
+        var applications = await _applications.GetListAsync(StudentFilter());
 
         return View(applications);
     }
@@ -60,47 +39,22 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        var query = _context.Applications
-            .AsNoTracking()
-            .Include(application => application.StudentProfile)
-                .ThenInclude(profile => profile!.User)
-            .Include(application => application.Scholarship)
-            .Include(application => application.StatusHistory)
-                .ThenInclude(history => history.ChangedByUser)
-            .AsSplitQuery()
-            .AsQueryable();
-
-        if (User.IsInRole("Student"))
-        {
-            var userId = CurrentUserId();
-
-            query = query.Where(application =>
-                application.StudentProfile!.UserId == userId);
-        }
-        else if (!User.IsInRole("Admin"))
+        if (!User.IsInRole("Student") && !User.IsInRole("Admin"))
         {
             return Forbid();
         }
 
-        var application = await query
-            .FirstOrDefaultAsync(item => item.ApplicationId == id);
+        var details = await _applications.GetDetailsAsync(id.Value, StudentFilter());
 
-        if (application == null)
+        if (details == null)
         {
             return NotFound();
         }
 
-        ViewBag.Documents = await _context.ApplicationDocuments
-            .AsNoTracking()
-            .Where(document => document.ApplicationId == application.ApplicationId)
-            .ToListAsync();
+        ViewBag.Documents = details.Documents;
+        ViewBag.Requirements = details.Requirements;
 
-        ViewBag.Requirements = await _context.ScholarshipRequirements
-            .AsNoTracking()
-            .Where(requirement => requirement.ScholarshipId == application.ScholarshipId)
-            .ToListAsync();
-
-        return View(application);
+        return View(details.Application);
     }
 
     [Authorize(Roles = "Student")]
@@ -223,6 +177,12 @@ public class ApplicationsController : Controller
         TempData["Success"] = "Application status updated.";
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // Students only see their own applications; admins see everyone's.
+    private string? StudentFilter()
+    {
+        return User.IsInRole("Student") ? CurrentUserId() : null;
     }
 
     private string CurrentUserId()

@@ -15,6 +15,65 @@ public class ApplicationService : IApplicationService
         _notifications = notifications;
     }
 
+    public Task<List<ScholarshipApplication>> GetListAsync(string? studentUserId)
+    {
+        var query = _context.Applications
+            .AsNoTracking()
+            .Include(application => application.StudentProfile)
+                .ThenInclude(profile => profile!.User)
+            .Include(application => application.Scholarship)
+            .AsQueryable();
+
+        if (studentUserId != null)
+        {
+            query = query.Where(application =>
+                application.StudentProfile!.UserId == studentUserId);
+        }
+
+        return query
+            .OrderByDescending(application => application.SubmittedAtUtc)
+            .ToListAsync();
+    }
+
+    public async Task<ApplicationDetails?> GetDetailsAsync(int applicationId, string? studentUserId)
+    {
+        var query = _context.Applications
+            .AsNoTracking()
+            .Include(application => application.StudentProfile)
+                .ThenInclude(profile => profile!.User)
+            .Include(application => application.Scholarship)
+            .Include(application => application.StatusHistory)
+                .ThenInclude(history => history.ChangedByUser)
+            .AsSplitQuery()
+            .AsQueryable();
+
+        if (studentUserId != null)
+        {
+            query = query.Where(application =>
+                application.StudentProfile!.UserId == studentUserId);
+        }
+
+        var application = await query
+            .FirstOrDefaultAsync(item => item.ApplicationId == applicationId);
+
+        if (application == null)
+        {
+            return null;
+        }
+
+        var documents = await _context.ApplicationDocuments
+            .AsNoTracking()
+            .Where(document => document.ApplicationId == application.ApplicationId)
+            .ToListAsync();
+
+        var requirements = await _context.ScholarshipRequirements
+            .AsNoTracking()
+            .Where(requirement => requirement.ScholarshipId == application.ScholarshipId)
+            .ToListAsync();
+
+        return new ApplicationDetails(application, documents, requirements);
+    }
+
     public Task<StudentProfile?> GetProfileAsync(string userId)
     {
         return _context.StudentProfiles
