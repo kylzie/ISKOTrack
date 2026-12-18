@@ -13,6 +13,37 @@
         status.classList.toggle("is-bad", kind === "bad");
     }
 
+    // Live format checks. Each field with data-format shows what is wrong as the person types.
+    const webmail = /^[a-z0-9_+%-]+(\.[a-z0-9_+%-]+)*@iskolarngbayan\.pup\.edu\.ph$/i;
+    const gmail = /^[a-z0-9]+(\.[a-z0-9]+)*(\+[a-z0-9._-]+)?@gmail\.com$/i;
+    const number = /^\d{4}-\d{5}-[a-z]{2}-\d$/i;
+    const isWebmail = (v) => /@iskolarngbayan\.pup\.edu\.ph$/i.test(v);
+    const rules = {
+        webmail: (v) => webmail.test(v) ? "" : "The webmail must end with @iskolarngbayan.pup.edu.ph",
+        gmail: (v) => isWebmail(v) ? "Use your personal Gmail here, not your PUP webmail." :
+            gmail.test(v) ? "" : "Enter a personal Gmail address, like name@gmail.com.",
+        login: (v) => isWebmail(v) ? "Do not use your PUP webmail. Use your personal Gmail or student number." :
+            gmail.test(v) || number.test(v) ? "" : "Enter your Gmail (name@gmail.com) or student number (2025-04611-MN-0).",
+        email: (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? "" : "Enter a valid email address."
+    };
+    function check(input) {
+        const hint = input.closest("label, .field")?.querySelector("[data-format-hint]");
+        const value = input.value.trim();
+        const problem = value ? rules[input.dataset.format](value) : "";
+        input.setCustomValidity(problem);
+        input.classList.toggle("is-invalid", !!problem);
+        if (hint) {
+            hint.dataset.base ??= hint.textContent;
+            hint.textContent = problem || hint.dataset.base;
+            hint.classList.toggle("is-bad", !!problem);
+        }
+        return problem;
+    }
+    document.querySelectorAll("input[data-format]").forEach((input) => {
+        input.addEventListener("input", () => check(input));
+        input.addEventListener("blur", () => check(input));
+    });
+
     // Show the code as "123 456" while typing and keep digits only.
     code.addEventListener("input", () => {
         const digits = code.value.replace(/\D/g, "").slice(0, 6);
@@ -64,6 +95,13 @@
             say("Enter your email or student number first.", "bad");
             return;
         }
+        const idField = fields.namedItem("Input.Email") || fields.namedItem("Identifier");
+        const problem = idField.dataset.format ? check(idField) : "";
+        if (problem) {
+            say(problem, "bad");
+            idField.focus();
+            return;
+        }
         if (!["Student", "Faculty"].includes(button.dataset.accountType)) {
             say("Choose your account type again before requesting a code.", "bad");
             return;
@@ -83,8 +121,7 @@
             });
             say(result.ok ? await result.text() :
                 result.status === 429 ? "Too many requests. Try again in a minute." :
-                result.status === 400 && button.dataset.purpose === "registration" ? "Enter your personal Gmail address and try again." :
-                result.status === 400 ? "Check your email address or refresh this page." :
+                result.status === 400 ? (await result.text()).trim() || "Check your email address or refresh this page." :
                 "Unable to send a code. Please contact the administrator.", result.ok ? "good" : "bad");
             if (result.ok || result.status === 429) {
                 startCooldown(60);

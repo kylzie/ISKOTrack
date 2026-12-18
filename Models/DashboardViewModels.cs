@@ -6,6 +6,8 @@ namespace ISKOTrack.Models
 
         public string FirstName { get; set; } = string.Empty;
 
+        public string VerificationStatus { get; set; } = StudentVerification.Verified;
+
         public StudentProfile? Profile { get; set; }
 
         public int OpenCount { get; set; }
@@ -46,6 +48,7 @@ namespace ISKOTrack.Models
 
         public int StudentCount { get; set; }
         public int ProfileCount { get; set; }
+        public int PendingVerificationCount { get; set; }
 
         public int PendingApplications { get; set; }
 
@@ -76,6 +79,8 @@ namespace ISKOTrack.Models
         public decimal? Gwa { get; set; }
         public bool HasProfile { get; set; }
         public int? StudentProfileId { get; set; }
+        public string UserId { get; set; } = string.Empty;
+        public string VerificationStatus { get; set; } = StudentVerification.Verified;
         public string EnrollmentStatus { get; set; } = "Not Enrolled";
         public string? EnrolledSchoolYear { get; set; }
         public string? EnrolledSemester { get; set; }

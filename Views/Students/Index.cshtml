@@ -13,6 +13,11 @@
     </div>
 }
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-bad" role="alert" style="margin-bottom: 1rem;">@TempData["ErrorMessage"]</div>
+}
+
 @if (rows.Count == 0)
 {
     <div class="empty-card">
@@ -40,6 +45,7 @@ else
                         <th scope="col">Program</th>
                         <th scope="col">Year</th>
                         <th scope="col">GWA</th>
+                        <th scope="col">Verification</th>
                         <th scope="col">Profile</th>
                         <th scope="col">Enrollment Status</th>
                         <th scope="col">Update Enrollment</th>
@@ -48,13 +54,32 @@ else
                 <tbody id="student-list">
                     @foreach (var row in rows)
                     {
-                        <tr data-search="@((row.Name + " " + row.StudentNumber + " " + row.Email + " " + row.Program + " " + row.EnrollmentStatus).ToLowerInvariant())">
+                        <tr data-search="@((row.Name + " " + row.StudentNumber + " " + row.Email + " " + row.Program + " " + row.EnrollmentStatus + " " + row.VerificationStatus).ToLowerInvariant())">
                             <td><span class="strong">@row.Name</span></td>
                             <td>@(row.StudentNumber ?? "—")</td>
                             <td>@row.Email</td>
                             <td>@(row.Program ?? "—")</td>
                             <td>@(row.YearLevel?.ToString() ?? "—")</td>
                             <td>@(row.Gwa?.ToString("0.00") ?? "—")</td>
+                            <td>
+                                @{
+                                    var verified = row.VerificationStatus == StudentVerification.Verified;
+                                    var rejected = row.VerificationStatus == StudentVerification.Rejected;
+                                }
+                                <span class="chip @(verified ? "chip-good" : rejected ? "chip-bad" : "chip-warn")">@row.VerificationStatus</span>
+                                <form asp-controller="Students" asp-action="SetVerification" method="post" class="verify-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@row.UserId" />
+                                    @if (!verified)
+                                    {
+                                        <button type="submit" name="status" value="Verified" class="btn small">Verify enrolled</button>
+                                    }
+                                    @if (!rejected)
+                                    {
+                                        <button type="submit" name="status" value="Rejected" class="btn secondary small">Reject</button>
+                                    }
+                                </form>
+                            </td>
                             <td>
                                 @if (row.HasProfile)
                                 {

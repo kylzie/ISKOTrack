@@ -579,3 +579,16 @@ img.doc-preview { height: auto; max-height: 420px; object-fit: contain; }
 .code-row .btn { min-width: 128px; }
 @media (max-width: 480px) { .code-row { flex-wrap: wrap; } .code-row input { flex: 1 1 100%; } .code-row .btn { flex: 1 1 100%; } }
 .google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.verify-form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.hint.is-bad { color: #a11d2b; font-weight: 600; }
+input.is-invalid { border-color: #a11d2b !important; }
+
+/* Save star stays top right, level with the agency name; long emails wrap inside their card */
+.sch-card > .row.between { flex-wrap: nowrap; align-items: flex-start; }
+.sch-card > .row.between .provider { flex: 1 1 auto; min-width: 0; padding-top: 2px; }
+.sch-card > .row.between .inline-form { flex: none; margin-left: auto; }
+dl.facts > div { min-width: 0; }
+dl.facts dd { overflow-wrap: anywhere; word-break: break-word; }
+.dash-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.dash-top .card { min-width: 0; }
+@media (max-width: 900px) { .dash-top { grid-template-columns: minmax(0, 1fr); } }

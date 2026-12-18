@@ -46,6 +46,7 @@ public class DashboardService : IDashboardService
             ClosedCount = scholarships.Count - open.Count,
             StudentCount = studentCount,
             ProfileCount = await _context.StudentProfiles.CountAsync(),
+            PendingVerificationCount = await _context.Users.CountAsync(u => u.VerificationStatus == StudentVerification.Pending),
             PendingApplications = allApplications.Count(item => item.Status == ApplicationStatuses.Submitted),
             TotalApplications = allApplications.Count,
             ApprovedApplications = allApplications.Count(item => item.Status == ApplicationStatuses.Approved),
@@ -97,6 +98,8 @@ public class DashboardService : IDashboardService
             DisplayName = displayName,
             FirstName = string.IsNullOrWhiteSpace(firstName) ? displayName : firstName.Trim(),
             Profile = profile,
+            VerificationStatus = await _context.Users.Where(u => u.Id == userId)
+                .Select(u => u.VerificationStatus).FirstOrDefaultAsync() ?? StudentVerification.Verified,
             OpenCount = open.Count,
             ClosingSoonCount = closingSoon.Count,
             ClosedCount = scholarships.Count - open.Count,

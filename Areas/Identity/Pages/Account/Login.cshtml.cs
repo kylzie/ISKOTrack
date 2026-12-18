@@ -30,6 +30,8 @@ public class LoginModel(AccountLookup lookup, EmailCodes codes, SignInManager<Ap
     public async Task<IActionResult> OnPostAsync(string? returnUrl)
     {
         if (AccountType is not ("Student" or "Faculty")) return BadRequest();
+        if (AccountType == "Student" && EmailCodes.IsStudentEmail(Identifier.Trim()))
+            ModelState.AddModelError(nameof(Identifier), "Do not log in with your PUP webmail. Use your personal Gmail or your student number.");
         if (!ModelState.IsValid) return Page();
         var user = await lookup.FindAsync(Identifier, AccountType);
         if (user != null && codes.Consume(EmailCodes.Login, user.Email!, Code))

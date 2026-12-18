@@ -166,6 +166,44 @@ public class FormTests
         Assert.That(inbox.Sent, Is.Zero);
     }
 
+    [TestCase("login")]
+    [TestCase("registration")]
+    public async Task CodeIsNotSentToAPupWebmail(string purpose)
+    {
+        var status = await Post("/Verification/Send", new() {
+            ["identifier"] = PupEmail, ["purpose"] = purpose, ["accountType"] = "Student"
+        });
+        Assert.That(status, Is.EqualTo(400));
+        Assert.That(inbox.Sent, Is.Zero);
+    }
+
+    [Test]
+    public async Task LoginWithAPupWebmailShowsAMessage()
+    {
+        using var page = await client.GetAsync("/Identity/Account/Login?accountType=Student");
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.That(html, Does.Contain("Do not use your PUP webmail"));
+        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Identity/Account/Login?accountType=Student") {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> {
+                ["Identifier"] = PupEmail, ["Password"] = "Abcdef1!", ["Code"] = "123456", ["__RequestVerificationToken"] = token })
+        };
+        request.Headers.Add("Cookie", page.Headers.GetValues("Set-Cookie").First(v => v.Contains("Antiforgery")).Split(';')[0]);
+        using var result = await client.SendAsync(request);
+        Assert.That((int)result.StatusCode, Is.EqualTo(200));
+        Assert.That(await result.Content.ReadAsStringAsync(), Does.Contain("Do not log in with your PUP webmail"));
+    }
+
+    [Test]
+    public async Task RegistrationShowsTheWebmailNoteAndStartsPending()
+    {
+        var html = await client.GetStringAsync(Register);
+        Assert.That(html, Does.Contain("The webmail must end with @iskolarngbayan.pup.edu.ph"));
+        Assert.That(await Post(Register, await Registration("Abcdef1!")), Is.EqualTo(302));
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Email == StudentEmail);
+        Assert.That(user.VerificationStatus, Is.EqualTo(StudentVerification.Pending));
+    }
+
     [Test]
     public async Task FacultyRegistrationProvidesInstructionsOnly()
     {
@@ -500,7 +538,8 @@ public class FormTests
         await Post("/Verification/Send", new() {
             ["purpose"]="login", ["accountType"]="Student", ["identifier"]=PupEmail
         });
-        Assert.That(inbox.Recipient, Is.EqualTo(PupEmail).IgnoreCase);
+        // A code is never sent to a PUP webmail, even for an account that already uses one.
+        Assert.That(inbox.Recipient, Is.Not.EqualTo(PupEmail).IgnoreCase);
         Assert.That(await db.UserRoles.CountAsync(), Is.EqualTo(1));
     }
 }

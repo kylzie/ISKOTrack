@@ -47,7 +47,8 @@
 
                 <label class="field">@(faculty ? "Admin email" : "Personal Gmail or student number")
                     <input type="@(faculty ? "email" : "text")" asp-for="Identifier" autocomplete="username" aria-required="true"
-                           placeholder="@(faculty ? "Enter your email" : "name@gmail.com or 2025-04611-MN-0")" />
+                           placeholder="@(faculty ? "Enter your email" : "name@gmail.com or 2025-04611-MN-0")" data-format="@(faculty ? "email" : "login")" />
+                    <span class="hint" data-format-hint>@(faculty ? "Use the admin email address." : "Use your personal Gmail or student number. Do not use your PUP webmail.")</span>
                     <span asp-validation-for="Identifier" class="field-error"></span>
                 </label>
 

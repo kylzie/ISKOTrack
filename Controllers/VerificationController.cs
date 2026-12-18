@@ -7,6 +7,8 @@ namespace ISKOTrack.Controllers;
 public class VerificationController(EmailCodes codes, AccountLookup lookup,
     ILogger<VerificationController> logger, IWebHostEnvironment environment) : Controller
 {
+    public const string WebmailMessage = "A code cannot be sent to a PUP webmail. Use your personal Gmail (name@gmail.com) or your student number.";
+
     [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("verification")]
     public async Task<IActionResult> Send(string purpose, string? identifier, string? accountType)
     {
@@ -16,6 +18,9 @@ public class VerificationController(EmailCodes codes, AccountLookup lookup,
             return BadRequest();
         }
         string? email;
+        // The code goes to a personal Gmail, never to a PUP webmail.
+        if (accountType == "Student" && EmailCodes.IsStudentEmail(identifier?.Trim()))
+            return BadRequest(WebmailMessage);
         if (purpose == EmailCodes.Registration && accountType == "Student")
         {
             email = identifier?.Trim();

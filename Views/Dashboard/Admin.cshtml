@@ -75,7 +75,12 @@
         <dl class="facts">
             <div><dt>Registered</dt><dd>@Model.StudentCount</dd></div>
             <div><dt>Profiles completed</dt><dd>@Model.ProfileCount</dd></div>
+            <div><dt>Awaiting verification</dt><dd>@Model.PendingVerificationCount</dd></div>
         </dl>
+        @if (Model.PendingVerificationCount > 0)
+        {
+            <a class="btn small" asp-controller="Students" asp-action="Index">Verify students</a>
+        }
     </section>
 
     <section class="card">

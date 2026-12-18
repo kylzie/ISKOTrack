@@ -575,3 +575,128 @@ public class MovedServiceTests : FeatureTestBase
         Assert.That(await notifications.CountUnreadAsync(StudentId), Is.EqualTo(0));
     }
 }
+
+
+public class StudentVerificationTests : FeatureTestBase
+{
+    private StudentDirectoryService Directory() => new(Db);
+
+    [Test]
+    public async Task Directory_ShowsTheStudentsRealEnrollmentStatus()
+    {
+        var profile = await AddProfileAsync(StudentId, enrollment: "Enrolled");
+
+        var row = (await Directory().GetRowsAsync()).Single(item => item.UserId == StudentId);
+
+        Assert.That(row.StudentProfileId, Is.EqualTo(profile.StudentProfileId));
+        Assert.That(row.EnrollmentStatus, Is.EqualTo("Enrolled"));
+        Assert.That(row.EnrolledSchoolYear, Is.EqualTo("2026-2027"));
+        Assert.That(row.EnrolledSemester, Is.EqualTo("1st Semester"));
+    }
+
+    [Test]
+    public async Task Directory_StudentWithoutProfileIsNotEnrolled()
+    {
+        var row = (await Directory().GetRowsAsync()).Single(item => item.UserId == StudentId);
+        Assert.That(row.HasProfile, Is.False);
+        Assert.That(row.EnrollmentStatus, Is.EqualTo("Not Enrolled"));
+    }
+
+    [Test]
+    public async Task UpdateEnrollment_SavesStatusAndTerm()
+    {
+        var profile = await AddProfileAsync(StudentId, enrollment: "Not Enrolled");
+
+        var error = await Directory().UpdateEnrollmentAsync(profile.StudentProfileId, "LOA", "2026-2027", "2nd Semester");
+
+        Assert.That(error, Is.Null);
+        var saved = await Db.StudentProfiles.AsNoTracking().SingleAsync();
+        Assert.That(saved.EnrollmentStatus, Is.EqualTo("LOA"));
+        Assert.That(saved.EnrolledSemester, Is.EqualTo("2nd Semester"));
+    }
+
+    [Test]
+    public async Task UpdateEnrollment_NotEnrolledClearsTheTerm()
+    {
+        var profile = await AddProfileAsync(StudentId);
+        await Directory().UpdateEnrollmentAsync(profile.StudentProfileId, "Not Enrolled", null, null);
+        var saved = await Db.StudentProfiles.AsNoTracking().SingleAsync();
+        Assert.That(saved.EnrollmentStatus, Is.EqualTo("Not Enrolled"));
+        Assert.That(saved.EnrolledSchoolYear, Is.Null);
+    }
+
+    [TestCase("Maybe", "2026-2027", "1st Semester")]
+    [TestCase("Enrolled", null, "1st Semester")]
+    [TestCase("Enrolled", "2026-2027", "")]
+    public async Task UpdateEnrollment_RejectsBadInput(string status, string? year, string? semester)
+    {
+        var profile = await AddProfileAsync(StudentId);
+        Assert.That(await Directory().UpdateEnrollmentAsync(profile.StudentProfileId, status, year, semester), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task ExistingStudentsAreVerifiedByDefault()
+    {
+        var row = (await Directory().GetRowsAsync()).First();
+        Assert.That(row.VerificationStatus, Is.EqualTo(StudentVerification.Verified));
+    }
+
+    [Test]
+    public async Task Verify_SavesStatusAndNotifiesTheStudent()
+    {
+        var user = await Db.Users.FindAsync(StudentId);
+        user!.VerificationStatus = StudentVerification.Pending;
+        await Db.SaveChangesAsync();
+
+        Assert.That(await Directory().SetVerificationAsync(StudentId, StudentVerification.Verified), Is.True);
+
+        Assert.That((await Db.Users.AsNoTracking().SingleAsync(u => u.Id == StudentId)).VerificationStatus, Is.EqualTo("Verified"));
+        Assert.That(await Db.Notifications.CountAsync(n => n.UserId == StudentId && n.Title.Contains("verified")), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Verify_RejectsUnknownStatusOrStudent()
+    {
+        Assert.That(await Directory().SetVerificationAsync(StudentId, "Whatever"), Is.False);
+        Assert.That(await Directory().SetVerificationAsync("nobody", StudentVerification.Verified), Is.False);
+    }
+
+    [TestCase(StudentVerification.Pending, "verify that you are enrolled")]
+    [TestCase(StudentVerification.Rejected, "could not be verified")]
+    public async Task Apply_IsBlockedUntilTheStudentIsVerified(string status, string expected)
+    {
+        var profile = await AddProfileAsync(StudentId);
+        var scholarship = await AddScholarshipAsync(deadline: Today.AddDays(5));
+        (await Db.Users.FindAsync(StudentId))!.VerificationStatus = status;
+        await Db.SaveChangesAsync();
+
+        var result = await ApplicationsWithMail().ApplyAsync(scholarship.ScholarshipId, StudentId, Today);
+
+        Assert.That(result.Outcome, Is.EqualTo(ApplyOutcome.Blocked));
+        Assert.That(result.Message, Does.Contain(expected));
+        Assert.That(await Db.Applications.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Apply_WorksOnceVerified()
+    {
+        await AddProfileAsync(StudentId);
+        var scholarship = await AddScholarshipAsync(deadline: Today.AddDays(5));
+        (await Db.Users.FindAsync(StudentId))!.VerificationStatus = StudentVerification.Pending;
+        await Db.SaveChangesAsync();
+        await Directory().SetVerificationAsync(StudentId, StudentVerification.Verified);
+
+        var result = await ApplicationsWithMail().ApplyAsync(scholarship.ScholarshipId, StudentId, Today);
+
+        Assert.That(result.Outcome, Is.EqualTo(ApplyOutcome.Submitted));
+    }
+
+    [Test]
+    public async Task Dashboard_CountsStudentsAwaitingVerification()
+    {
+        (await Db.Users.FindAsync(StudentId))!.VerificationStatus = StudentVerification.Pending;
+        await Db.SaveChangesAsync();
+        var model = await new DashboardService(Db).BuildAdminAsync("Admin", Today);
+        Assert.That(model.PendingVerificationCount, Is.EqualTo(1));
+    }
+}

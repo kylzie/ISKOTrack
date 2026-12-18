@@ -5,6 +5,14 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ISKOTrack.Models
 {
+    public static class StudentVerification
+    {
+        public const string Pending = "Pending";
+        public const string Verified = "Verified";
+        public const string Rejected = "Rejected";
+        public static bool IsValid(string? value) => value is Pending or Verified or Rejected;
+    }
+
     public class ApplicationUser : IdentityUser
     {
         [StringLength(100)]
@@ -22,6 +30,13 @@ namespace ISKOTrack.Models
 
         [StringLength(20)]
         public string? RegisteredStudentNumber { get; set; }
+
+        // An admin confirms the student is really enrolled. Accounts that already existed stay Verified;
+        // new registrations start as Pending (see Register).
+        [StringLength(20)]
+        public string VerificationStatus { get; set; } = StudentVerification.Verified;
+
+        public DateTime? VerifiedAtUtc { get; set; }
 
         [NotMapped]
         public string FullName

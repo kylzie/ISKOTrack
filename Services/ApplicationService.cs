@@ -97,6 +97,20 @@ public class ApplicationService : IApplicationService
         StudentProfile profile,
         DateTime today)
     {
+        var verification = await _context.Users
+            .Where(user => user.Id == profile.UserId)
+            .Select(user => user.VerificationStatus)
+            .FirstOrDefaultAsync();
+        if (verification == StudentVerification.Pending)
+        {
+            return "An admin still has to verify that you are enrolled. You can apply once your account is verified.";
+        }
+
+        if (verification == StudentVerification.Rejected)
+        {
+            return "Your enrollment could not be verified. Please contact the scholarship office.";
+        }
+
         if (profile.EnrollmentStatus == "Not Enrolled")
         {
             return "You cannot apply while your enrollment status is set to Not Enrolled. Update your Student Profile to Enrolled or Leave of Absence (LOA) first.";
