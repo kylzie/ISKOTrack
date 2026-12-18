@@ -46,7 +46,9 @@ public sealed class EmailCodes(TimeProvider clock, IEmailSender sender) : IDispo
         try
         {
             await sender.SendEmailAsync(email, "iSKOTrack One-time code",
-                $"Hello, iSKO/iSKA! Here is your one-time code: {code}");
+                $"Kamusta! 👋 Here is your iSKOTrack OTP: <strong>{code}</strong><br><br>" +
+                "Please do not share this code with anyone. This code will expire in 5 minutes. " +
+                "If you didn’t request this, you can safely ignore this message.");
             return true;
         }
         catch
