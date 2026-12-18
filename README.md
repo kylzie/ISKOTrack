@@ -186,10 +186,10 @@ The tests use an in-memory SQLite database, so they do not touch your real datab
 ## Team
 
 **GROUP 10 - ISKOTRACK**
-QA Tester: Ella Mae V. Dela Rosa
-Business Analyst: Johnmiel DC. Bernardo
-Documentation: Rheajoy P. Manzano
-Scrum Master: Louella Miel E. Cruz
+- QA Tester: Ella Mae V. Dela Rosa
+- Business Analyst: Johnmiel DC. Bernardo
+- Documentation: Rheajoy P. Manzano
+- Scrum Master: Louella Miel E. Cruz
 
 Developers:
 - Backend: Louella Miel E. Cruz
