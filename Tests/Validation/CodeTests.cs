@@ -42,7 +42,11 @@ public class CodeTests
 
         Assert.That(inbox.Subject, Is.EqualTo("iSKOTrack One-time code"));
         Assert.That(inbox.Code, Has.Length.EqualTo(6));
-        Assert.That(inbox.Body, Is.EqualTo($"Hello, iSKO/iSKA! Here is your one-time code: {inbox.Code}"));
+        Assert.That(inbox.Body, Does.Contain("Kamusta! 👋"));
+        Assert.That(inbox.Body, Does.Contain($">{inbox.Code}</td>"));
+        Assert.That(inbox.Body, Does.Contain(purpose == EmailCodes.Login ? "Sign-in code" : "Registration code"));
+        Assert.That(inbox.Body, Does.Contain("Please do not share this code with anyone."));
+        Assert.That(inbox.Body, Does.Contain("expire in 5 minutes"));
     }
 
     [TestCase("ana@iskolarngbayan.pup.edu.ph",true)]

@@ -1087,3 +1087,120 @@ public class DocumentServiceTests : ServiceTestBase
         Assert.That(Files().GetPhysicalPath("/../../secret.txt"), Is.Null);
     }
 }
+
+public class PostImageTests : ServiceTestBase
+{
+    private static readonly byte[] Png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
+
+    private static FormFile File(byte[] bytes, string name = "poster.png") =>
+        new(new MemoryStream(bytes), 0, bytes.Length, "image", name);
+
+    private ScholarshipService Service() => new(Db);
+
+    private static Scholarship NewScholarship() => new()
+    {
+        Title = "Poster Grant", Provider = "PUP", Description = "With a poster",
+        Deadline = Today.AddDays(10)
+    };
+
+    [Test]
+    public async Task Upload_AcceptsPngJpgAndWebp()
+    {
+        var jpg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0 };
+        var webp = new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 };
+
+        Assert.That((await ImageUpload.ReadAsync(File(Png))).Image!.ContentType, Is.EqualTo("image/png"));
+        Assert.That((await ImageUpload.ReadAsync(File(jpg))).Image!.ContentType, Is.EqualTo("image/jpeg"));
+        Assert.That((await ImageUpload.ReadAsync(File(webp))).Image!.ContentType, Is.EqualTo("image/webp"));
+    }
+
+    [Test]
+    public async Task Upload_RejectsNonImageEvenWithImageName()
+    {
+        var result = await ImageUpload.ReadAsync(File(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, "fake.png"));
+
+        Assert.That(result.Image, Is.Null);
+        Assert.That(result.Error, Does.Contain("PNG, JPG or WebP"));
+    }
+
+    [Test]
+    public async Task Upload_RejectsFilesOver2Mb()
+    {
+        var big = new byte[ImageUpload.MaxBytes + 1];
+        Png.CopyTo(big, 0);
+
+        var result = await ImageUpload.ReadAsync(File(big));
+
+        Assert.That(result.Image, Is.Null);
+        Assert.That(result.Error, Does.Contain("2 MB"));
+    }
+
+    [Test]
+    public async Task Upload_NoFileIsNotAnError()
+    {
+        var result = await ImageUpload.ReadAsync(null);
+
+        Assert.That(result.Image, Is.Null);
+        Assert.That(result.Error, Is.Null);
+    }
+
+    [Test]
+    public async Task Create_WithImage_StoresAndReturnsIt()
+    {
+        var scholarship = NewScholarship();
+
+        await Service().CreateAsync(scholarship, new NewImage(Png, "image/png"));
+
+        var image = await Service().GetImageAsync(scholarship.ScholarshipId);
+        Assert.That(image, Is.Not.Null);
+        Assert.That(image!.ContentType, Is.EqualTo("image/png"));
+        Assert.That(image.Data, Is.EqualTo(Png));
+    }
+
+    [Test]
+    public async Task Update_NewImageReplacesTheOldOne()
+    {
+        var scholarship = NewScholarship();
+        await Service().CreateAsync(scholarship, new NewImage(Png, "image/png"));
+        var jpg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 };
+
+        await Service().UpdateAsync(scholarship.ScholarshipId, NewScholarship(), new NewImage(jpg, "image/jpeg"));
+
+        Assert.That(await Db.StoredImages.CountAsync(), Is.EqualTo(1));
+        Assert.That((await Service().GetImageAsync(scholarship.ScholarshipId))!.ContentType, Is.EqualTo("image/jpeg"));
+    }
+
+    [Test]
+    public async Task Update_WithoutImageKeepsTheCurrentOne()
+    {
+        var scholarship = NewScholarship();
+        await Service().CreateAsync(scholarship, new NewImage(Png, "image/png"));
+
+        await Service().UpdateAsync(scholarship.ScholarshipId, NewScholarship());
+
+        Assert.That(await Service().GetImageAsync(scholarship.ScholarshipId), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task Update_RemoveImageDeletesIt()
+    {
+        var scholarship = NewScholarship();
+        await Service().CreateAsync(scholarship, new NewImage(Png, "image/png"));
+
+        await Service().UpdateAsync(scholarship.ScholarshipId, NewScholarship(), removeImage: true);
+
+        Assert.That(await Service().GetImageAsync(scholarship.ScholarshipId), Is.Null);
+        Assert.That(await Db.StoredImages.CountAsync(), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task Delete_AlsoDeletesTheImage()
+    {
+        var scholarship = NewScholarship();
+        await Service().CreateAsync(scholarship, new NewImage(Png, "image/png"));
+
+        await Service().DeleteAsync(scholarship.ScholarshipId);
+
+        Assert.That(await Db.StoredImages.CountAsync(), Is.EqualTo(0));
+    }
+}

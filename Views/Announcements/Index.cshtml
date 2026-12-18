@@ -45,6 +45,10 @@ else
                         </span>
                     }
                 </div>
+                @if (item.ImageId != null)
+                {
+                    <a asp-action="Details" asp-route-id="@item.AnnouncementId"><img class="post-image thumb" src="@Url.Action("Image", new { id = item.AnnouncementId })" alt="Image for @item.Title" loading="lazy" /></a>
+                }
                 <p class="body-text clamp">@item.Body</p>
                 <div class="meta">Posted @item.PostedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt") by @author</div>
             </article>

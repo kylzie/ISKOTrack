@@ -27,6 +27,8 @@ public class ApplicationDbContext
         ApplicationDocuments
     { get; set; } = null!;
 
+    public DbSet<StoredImage> StoredImages { get; set; } = null!;
+
     public DbSet<Announcement> Announcements { get; set; } = null!;
 
     public DbSet<ScholarshipRequirement>

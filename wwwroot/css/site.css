@@ -470,6 +470,12 @@ table.maroon-head td:first-child { padding-left: 16px; }
   .hero { padding: 32px 16px; gap: 28px; }
   .feature-row { padding: 0 16px 40px; }
   .hero h1 { font-size: 38px; }
+  .hero-copy { align-items: center; text-align: center; gap: 10px; }
+  .hero h1 { line-height: 1.1; }
+  .hero .product { font-size: 24px; }
+  .hero p { font-size: 16px; line-height: 1.55; margin: 6px 0 0; }
+  .hero .actions { width: 100%; flex-wrap: nowrap; margin-top: 12px; }
+  .hero .actions .btn, .hero .actions .link-btn { flex: 1 1 0; justify-content: center; text-align: center; }
   .page { padding: 24px 16px 40px; }
   .auth, .auth:has(.auth-card.compact) { padding: 16px 12px 32px; align-items: flex-start; }
   .auth-form, .auth-panel { padding: 32px 20px; }
@@ -555,3 +561,7 @@ img.doc-preview { height: auto; max-height: 420px; object-fit: contain; }
 .code-row { display: flex; gap: 8px; align-items: stretch; }
 .code-row input { flex: 1; min-width: 0; }
 .code-row .btn { height: 46px; white-space: nowrap; }
+
+.post-image { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--line, #e5ded8); }
+.post-image.thumb { max-height: 260px; width: auto; }
+.field .post-image { max-height: 220px; width: auto; }

@@ -22,6 +22,10 @@
         }
     </div>
     <div class="meta">Posted @Model.PostedAtUtc.ToLocalTime().ToString("MMMM d, yyyy h:mm tt") by @author</div>
+    @if (Model.ImageId != null)
+    {
+        <img class="post-image" src="@Url.Action("Image", new { id = Model.AnnouncementId })" alt="Image for @Model.Title" />
+    }
     <p class="body-text">@Model.Body</p>
 </article>
 

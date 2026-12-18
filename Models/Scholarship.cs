@@ -35,6 +35,10 @@ public class Scholarship : IValidatableObject
     public string PublicationStatus { get; set; } =
         PublicationStatuses.Active;
 
+    public int? ImageId { get; set; }
+
+    public StoredImage? Image { get; set; }
+
     public ICollection<ScholarshipRequirement> Requirements { get; set; }
         = new List<ScholarshipRequirement>();
 

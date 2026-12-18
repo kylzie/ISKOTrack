@@ -57,6 +57,22 @@ public class AnnouncementsController : Controller
         return View(announcement);
     }
 
+    public async Task<IActionResult> Image(int id)
+    {
+        var image = await _context.Announcements
+            .AsNoTracking()
+            .Where(item => item.AnnouncementId == id && item.ImageId != null)
+            .Select(item => item.Image)
+            .FirstOrDefaultAsync();
+
+        if (image == null)
+        {
+            return NotFound();
+        }
+
+        return File(image.Data, image.ContentType);
+    }
+
     [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
@@ -67,8 +83,16 @@ public class AnnouncementsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Title,Body")] Announcement announcement)
+        [Bind("Title,Body")] Announcement announcement,
+        IFormFile? image)
     {
+        var (newImage, imageError) = await ImageUpload.ReadAsync(image);
+
+        if (imageError != null)
+        {
+            ModelState.AddModelError("image", imageError);
+        }
+
         announcement.PostedByUserId =
             _userManager.GetUserId(User)
             ?? throw new InvalidOperationException(
@@ -82,6 +106,15 @@ public class AnnouncementsController : Controller
         if (!ModelState.IsValid)
         {
             return View(announcement);
+        }
+
+        if (newImage != null)
+        {
+            announcement.Image = new StoredImage
+            {
+                ContentType = newImage.ContentType,
+                Data = newImage.Data
+            };
         }
 
         _context.Announcements.Add(announcement);
@@ -125,28 +158,58 @@ public class AnnouncementsController : Controller
     public async Task<IActionResult> Edit(
         int id,
         [Bind("AnnouncementId,Title,Body")]
-        Announcement announcement)
+        Announcement announcement,
+        IFormFile? image,
+        bool removeImage)
     {
         if (id != announcement.AnnouncementId)
         {
             return NotFound();
         }
 
-        if (!ModelState.IsValid)
+        var (newImage, imageError) = await ImageUpload.ReadAsync(image);
+
+        if (imageError != null)
         {
-            return View(announcement);
+            ModelState.AddModelError("image", imageError);
         }
 
-        var existingAnnouncement =
-            await _context.Announcements.FindAsync(id);
+        var existingAnnouncement = await _context.Announcements
+            .Include(item => item.Image)
+            .FirstOrDefaultAsync(item => item.AnnouncementId == id);
 
         if (existingAnnouncement == null)
         {
             return NotFound();
         }
 
+        if (!ModelState.IsValid)
+        {
+            // Show the saved picture state again on the form.
+            announcement.ImageId = existingAnnouncement.ImageId;
+            return View(announcement);
+        }
+
         existingAnnouncement.Title = announcement.Title;
         existingAnnouncement.Body = announcement.Body;
+
+        if (newImage != null || removeImage)
+        {
+            if (existingAnnouncement.Image != null)
+            {
+                _context.StoredImages.Remove(existingAnnouncement.Image);
+                existingAnnouncement.Image = null;
+            }
+
+            if (newImage != null)
+            {
+                existingAnnouncement.Image = new StoredImage
+                {
+                    ContentType = newImage.ContentType,
+                    Data = newImage.Data
+                };
+            }
+        }
 
         await _context.SaveChangesAsync();
 
@@ -178,11 +241,17 @@ public class AnnouncementsController : Controller
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var announcement = await _context.Announcements
-            .FindAsync(id);
+            .Include(item => item.Image)
+            .FirstOrDefaultAsync(item => item.AnnouncementId == id);
 
         if (announcement == null)
         {
             return NotFound();
+        }
+
+        if (announcement.Image != null)
+        {
+            _context.StoredImages.Remove(announcement.Image);
         }
 
         _context.Announcements.Remove(announcement);

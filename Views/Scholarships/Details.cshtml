@@ -72,6 +72,10 @@
 
 <section class="card">
     <h2>About this scholarship</h2>
+    @if (Model.ImageId != null)
+    {
+        <img class="post-image" src="@Url.Action("Image", new { id = Model.ScholarshipId })" alt="Image for @Model.Title" />
+    }
     @if (string.IsNullOrWhiteSpace(Model.Description))
     {
         <p class="note">No description has been added yet.</p>

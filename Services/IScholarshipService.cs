@@ -23,10 +23,13 @@ public interface IScholarshipService
 
     Task<bool> HasAppliedAsync(int scholarshipId, string userId);
 
-    Task CreateAsync(Scholarship scholarship);
+    Task CreateAsync(Scholarship scholarship, NewImage? image = null);
 
-    // Returns false when no scholarship has that id.
-    Task<bool> UpdateAsync(int id, Scholarship values);
+    // Returns false when no scholarship has that id. A new image replaces the old one;
+    // removeImage deletes it.
+    Task<bool> UpdateAsync(int id, Scholarship values, NewImage? image = null, bool removeImage = false);
+
+    Task<StoredImage?> GetImageAsync(int scholarshipId);
 
     Task<DeleteOutcome> DeleteAsync(int id);
 }

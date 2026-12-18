@@ -67,6 +67,25 @@ public class ScholarshipsController : Controller
         return View(scholarship);
     }
 
+    public async Task<IActionResult> Image(int id)
+    {
+        var scholarship = await _scholarships.FindAsync(id);
+
+        if (scholarship == null || (!scholarship.IsPublished && !User.IsInRole("Admin")))
+        {
+            return NotFound();
+        }
+
+        var image = await _scholarships.GetImageAsync(id);
+
+        if (image == null)
+        {
+            return NotFound();
+        }
+
+        return File(image.Data, image.ContentType);
+    }
+
     [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
@@ -78,14 +97,22 @@ public class ScholarshipsController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(
         [Bind("Title,Provider,Description,AwardAmount,OpensAtUtc,Deadline,PublicationStatus")]
-        Scholarship scholarship)
+        Scholarship scholarship,
+        IFormFile? image)
     {
+        var (newImage, imageError) = await ImageUpload.ReadAsync(image);
+
+        if (imageError != null)
+        {
+            ModelState.AddModelError("image", imageError);
+        }
+
         if (!ModelState.IsValid)
         {
             return View(scholarship);
         }
 
-        await _scholarships.CreateAsync(scholarship);
+        await _scholarships.CreateAsync(scholarship, newImage);
 
         return RedirectToAction(nameof(Index));
     }
@@ -115,19 +142,30 @@ public class ScholarshipsController : Controller
         int id,
         [Bind(
             "ScholarshipId,Title,Provider,Description,AwardAmount,OpensAtUtc,Deadline,PublicationStatus")]
-        Scholarship scholarship)
+        Scholarship scholarship,
+        IFormFile? image,
+        bool removeImage)
     {
         if (id != scholarship.ScholarshipId)
         {
             return NotFound();
         }
 
+        var (newImage, imageError) = await ImageUpload.ReadAsync(image);
+
+        if (imageError != null)
+        {
+            ModelState.AddModelError("image", imageError);
+        }
+
         if (!ModelState.IsValid)
         {
+            // Show the saved picture state again on the form.
+            scholarship.ImageId = (await _scholarships.FindAsync(id))?.ImageId;
             return View(scholarship);
         }
 
-        if (!await _scholarships.UpdateAsync(id, scholarship))
+        if (!await _scholarships.UpdateAsync(id, scholarship, newImage, removeImage))
         {
             return NotFound();
         }

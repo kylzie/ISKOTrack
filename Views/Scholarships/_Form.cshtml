@@ -62,3 +62,4 @@
     <span class="hint">Draft and Inactive scholarships are hidden from students.</span>
     <span asp-validation-for="PublicationStatus" class="field-error"></span>
 </label>
+<partial name="_ImageField" model='Model?.ImageId == null ? null : Url.Action("Image", "Scholarships", new { id = Model.ScholarshipId })' />

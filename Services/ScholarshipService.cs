@@ -59,15 +59,21 @@ public class ScholarshipService : IScholarshipService
             application.StudentProfile!.UserId == userId);
     }
 
-    public async Task CreateAsync(Scholarship scholarship)
+    public async Task CreateAsync(Scholarship scholarship, NewImage? image = null)
     {
+        if (image != null)
+        {
+            scholarship.Image = new StoredImage { ContentType = image.ContentType, Data = image.Data };
+        }
+
         _context.Scholarships.Add(scholarship);
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> UpdateAsync(int id, Scholarship values)
+    public async Task<bool> UpdateAsync(int id, Scholarship values, NewImage? image = null, bool removeImage = false)
     {
         var existing = await _context.Scholarships
+            .Include(item => item.Image)
             .FirstOrDefaultAsync(item => item.ScholarshipId == id);
 
         if (existing == null)
@@ -83,6 +89,20 @@ public class ScholarshipService : IScholarshipService
         existing.OpensAtUtc = values.OpensAtUtc;
         existing.PublicationStatus = values.PublicationStatus;
 
+        if (image != null || removeImage)
+        {
+            if (existing.Image != null)
+            {
+                _context.StoredImages.Remove(existing.Image);
+                existing.Image = null;
+            }
+
+            if (image != null)
+            {
+                existing.Image = new StoredImage { ContentType = image.ContentType, Data = image.Data };
+            }
+        }
+
         await _context.SaveChangesAsync();
 
         return true;
@@ -91,6 +111,7 @@ public class ScholarshipService : IScholarshipService
     public async Task<DeleteOutcome> DeleteAsync(int id)
     {
         var scholarship = await _context.Scholarships
+            .Include(item => item.Image)
             .FirstOrDefaultAsync(item => item.ScholarshipId == id);
 
         if (scholarship == null)
@@ -104,9 +125,23 @@ public class ScholarshipService : IScholarshipService
             return DeleteOutcome.HasApplications;
         }
 
+        if (scholarship.Image != null)
+        {
+            _context.StoredImages.Remove(scholarship.Image);
+        }
+
         _context.Scholarships.Remove(scholarship);
         await _context.SaveChangesAsync();
 
         return DeleteOutcome.Deleted;
+    }
+
+    public Task<StoredImage?> GetImageAsync(int scholarshipId)
+    {
+        return _context.Scholarships
+            .AsNoTracking()
+            .Where(item => item.ScholarshipId == scholarshipId && item.ImageId != null)
+            .Select(item => item.Image)
+            .FirstOrDefaultAsync();
     }
 }
