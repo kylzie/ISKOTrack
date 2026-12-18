@@ -8,11 +8,16 @@ public class ApplicationService : IApplicationService
 {
     private readonly ApplicationDbContext _context;
     private readonly NotificationService _notifications;
+    private readonly IMailNotifier? _mail;
 
-    public ApplicationService(ApplicationDbContext context, NotificationService notifications)
+    public ApplicationService(
+        ApplicationDbContext context,
+        NotificationService notifications,
+        IMailNotifier? mail = null)
     {
         _context = context;
         _notifications = notifications;
+        _mail = mail;
     }
 
     public Task<List<ScholarshipApplication>> GetListAsync(string? studentUserId)
@@ -263,6 +268,7 @@ public class ApplicationService : IApplicationService
 
         var application = await _context.Applications
             .Include(item => item.StudentProfile)
+                .ThenInclude(profile => profile!.User)
             .Include(item => item.Scholarship)
             .FirstOrDefaultAsync(item => item.ApplicationId == applicationId);
 
@@ -324,7 +330,49 @@ public class ApplicationService : IApplicationService
 
         await _context.SaveChangesAsync();
 
+        // Approved and rejected decisions are also sent by email.
+        if (_mail != null && newStatus != previousStatus
+            && (newStatus == ApplicationStatuses.Approved || newStatus == ApplicationStatuses.Rejected)
+            && !string.IsNullOrWhiteSpace(application.StudentProfile?.User?.Email))
+        {
+            _ = _mail.SendAsync(new[]
+            {
+                DecisionEmail(application, newStatus, remarks, detailsUrl)
+            });
+        }
+
         return new ChangeResult(ChangeOutcome.Changed, application);
+    }
+
+    private static MailItem DecisionEmail(
+        ScholarshipApplication application,
+        string status,
+        string? remarks,
+        string? detailsUrl)
+    {
+        var approved = status == ApplicationStatuses.Approved;
+        var scholarship = application.Scholarship?.Title ?? "your scholarship";
+        var name = ApplicationUserExtensions.DisplayName(application.StudentProfile?.User);
+
+        var body = EmailTemplates.Paragraph("Hi " + name + ",")
+            + EmailTemplates.Paragraph(approved
+                ? "Good news! Your application for " + scholarship + " was approved. Congratulations!"
+                : "Your application for " + scholarship + " was not approved this time.")
+            + EmailTemplates.Paragraph("Reference: " + application.ReferenceNo);
+
+        if (!string.IsNullOrWhiteSpace(remarks))
+        {
+            body += EmailTemplates.Paragraph("Remarks from the Scholarship Office: " + remarks);
+        }
+
+        return new MailItem(
+            application.StudentProfile!.User!.Email!,
+            approved ? "Your iSKOTrack application was approved" : "Update on your iSKOTrack application",
+            EmailTemplates.Card(
+                approved ? "Application approved" : "Application update",
+                body,
+                "View application",
+                detailsUrl));
     }
 
     public async Task<DocumentReviewResult> ReviewDocumentAsync(

@@ -1,39 +1,28 @@
-﻿using ISKOTrack.Data;
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
 using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 [Authorize]
 public class AnnouncementsController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IAnnouncementService _announcements;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly NotificationService _notifications;
 
     public AnnouncementsController(
-        ApplicationDbContext context,
-        UserManager<ApplicationUser> userManager,
-        NotificationService notifications)
+        IAnnouncementService announcements,
+        UserManager<ApplicationUser> userManager)
     {
-        _context = context;
+        _announcements = announcements;
         _userManager = userManager;
-        _notifications = notifications;
     }
 
     public async Task<IActionResult> Index()
     {
-        var announcements = await _context.Announcements
-            .AsNoTracking()
-            .Include(item => item.PostedByUser)
-            .OrderByDescending(item => item.PostedAtUtc)
-            .ToListAsync();
-
-        return View(announcements);
+        return View(await _announcements.GetListAsync());
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -43,11 +32,7 @@ public class AnnouncementsController : Controller
             return NotFound();
         }
 
-        var announcement = await _context.Announcements
-            .AsNoTracking()
-            .Include(item => item.PostedByUser)
-            .FirstOrDefaultAsync(item =>
-                item.AnnouncementId == id);
+        var announcement = await _announcements.FindAsync(id.Value);
 
         if (announcement == null)
         {
@@ -59,11 +44,7 @@ public class AnnouncementsController : Controller
 
     public async Task<IActionResult> Image(int id)
     {
-        var image = await _context.Announcements
-            .AsNoTracking()
-            .Where(item => item.AnnouncementId == id && item.ImageId != null)
-            .Select(item => item.Image)
-            .FirstOrDefaultAsync();
+        var image = await _announcements.GetImageAsync(id);
 
         if (image == null)
         {
@@ -93,13 +74,6 @@ public class AnnouncementsController : Controller
             ModelState.AddModelError("image", imageError);
         }
 
-        announcement.PostedByUserId =
-            _userManager.GetUserId(User)
-            ?? throw new InvalidOperationException(
-                "Current user was not found.");
-
-        announcement.PostedAtUtc = DateTime.UtcNow;
-
         ModelState.Remove(nameof(Announcement.PostedByUserId));
         ModelState.Remove(nameof(Announcement.PostedAtUtc));
 
@@ -108,27 +82,14 @@ public class AnnouncementsController : Controller
             return View(announcement);
         }
 
-        if (newImage != null)
-        {
-            announcement.Image = new StoredImage
-            {
-                ContentType = newImage.ContentType,
-                Data = newImage.Data
-            };
-        }
+        var userId = _userManager.GetUserId(User)
+            ?? throw new InvalidOperationException("Current user was not found.");
 
-        _context.Announcements.Add(announcement);
-        await _context.SaveChangesAsync();
-
-        await _notifications.AddForAllStudentsAsync(
-            NotificationKinds.Announcement,
-            "New announcement",
-            announcement.Title,
-            Url.Action(
-                nameof(Details),
-                new { id = announcement.AnnouncementId }));
-
-        await _context.SaveChangesAsync();
+        await _announcements.CreateAsync(
+            announcement,
+            userId,
+            newImage,
+            id => Url.Action(nameof(Details), new { id }));
 
         return RedirectToAction(nameof(Index));
     }
@@ -141,8 +102,7 @@ public class AnnouncementsController : Controller
             return NotFound();
         }
 
-        var announcement = await _context.Announcements
-            .FindAsync(id);
+        var announcement = await _announcements.FindAsync(id.Value);
 
         if (announcement == null)
         {
@@ -174,44 +134,17 @@ public class AnnouncementsController : Controller
             ModelState.AddModelError("image", imageError);
         }
 
-        var existingAnnouncement = await _context.Announcements
-            .Include(item => item.Image)
-            .FirstOrDefaultAsync(item => item.AnnouncementId == id);
-
-        if (existingAnnouncement == null)
-        {
-            return NotFound();
-        }
-
         if (!ModelState.IsValid)
         {
             // Show the saved picture state again on the form.
-            announcement.ImageId = existingAnnouncement.ImageId;
+            announcement.ImageId = (await _announcements.FindAsync(id))?.ImageId;
             return View(announcement);
         }
 
-        existingAnnouncement.Title = announcement.Title;
-        existingAnnouncement.Body = announcement.Body;
-
-        if (newImage != null || removeImage)
+        if (!await _announcements.UpdateAsync(id, announcement.Title, announcement.Body, newImage, removeImage))
         {
-            if (existingAnnouncement.Image != null)
-            {
-                _context.StoredImages.Remove(existingAnnouncement.Image);
-                existingAnnouncement.Image = null;
-            }
-
-            if (newImage != null)
-            {
-                existingAnnouncement.Image = new StoredImage
-                {
-                    ContentType = newImage.ContentType,
-                    Data = newImage.Data
-                };
-            }
+            return NotFound();
         }
-
-        await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
     }
@@ -224,8 +157,7 @@ public class AnnouncementsController : Controller
             return NotFound();
         }
 
-        var announcement = await _context.Announcements
-            .FindAsync(id);
+        var announcement = await _announcements.FindAsync(id.Value);
 
         if (announcement == null)
         {
@@ -240,22 +172,10 @@ public class AnnouncementsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var announcement = await _context.Announcements
-            .Include(item => item.Image)
-            .FirstOrDefaultAsync(item => item.AnnouncementId == id);
-
-        if (announcement == null)
+        if (!await _announcements.DeleteAsync(id))
         {
             return NotFound();
         }
-
-        if (announcement.Image != null)
-        {
-            _context.StoredImages.Remove(announcement.Image);
-        }
-
-        _context.Announcements.Remove(announcement);
-        await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
     }

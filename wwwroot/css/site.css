@@ -392,7 +392,8 @@ td.remarks { max-width: 280px; color: var(--ink-2); font-size: 14px; }
 .stat .n { font-size: 34px; }
 .stat .s { font-size: 13px; color: var(--muted); }
 .stat-grid.four { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-.dash-cols { align-items: stretch; }
+.dash-cols { align-items: stretch; display: flex; flex-wrap: wrap; gap: 20px; }
+.dash-cols > * { flex: 1 1 340px; min-width: 0; }
 td.empty-row { padding: 22px 0; color: var(--muted); text-align: left; }
 table.maroon-head thead th { background: var(--maroon-800); color: var(--on-dark); padding: 14px 16px; border-bottom: 0; }
 table.maroon-head thead th:first-child { padding-left: 16px; border-radius: 10px 0 0 10px; }
@@ -565,3 +566,5 @@ img.doc-preview { height: auto; max-height: 420px; object-fit: contain; }
 .post-image { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--line, #e5ded8); }
 .post-image.thumb { max-height: 260px; width: auto; }
 .field .post-image { max-height: 220px; width: auto; }
+.sch-filter .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .sch-filter .form-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }

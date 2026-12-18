@@ -44,6 +44,7 @@ public static class NotificationKinds
     public const string Document = "Document";
     public const string Announcement = "Announcement";
     public const string Deadline = "Deadline";
+    public const string Match = "Match";
 
     public static string Label(string kind)
     {
@@ -52,6 +53,7 @@ public static class NotificationKinds
             Document => "Document",
             Announcement => "Announcement",
             Deadline => "Deadline",
+            Match => "New match",
             _ => "Application"
         };
     }
@@ -63,6 +65,7 @@ public static class NotificationKinds
             Document => "chip-info",
             Announcement => "chip-neutral",
             Deadline => "chip-warn",
+            Match => "chip-info",
             _ => "chip-good"
         };
     }

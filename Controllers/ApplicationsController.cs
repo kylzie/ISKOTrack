@@ -162,7 +162,7 @@ public class ApplicationsController : Controller
         }
 
         var result = await _applications.UpdateStatusAsync(
-            id, status, adminRemarks, CurrentUserId(), Url.Action(nameof(Details), new { id }));
+            id, status, adminRemarks, CurrentUserId(), Url.Action(nameof(Details), null, new { id }, Request.Scheme));
 
         switch (result.Outcome)
         {

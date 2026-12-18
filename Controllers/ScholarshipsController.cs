@@ -10,19 +10,45 @@ public class ScholarshipsController : Controller
 {
     private readonly IScholarshipService _scholarships;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IScholarshipAlertService _alerts;
 
     public ScholarshipsController(
         IScholarshipService scholarships,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IScholarshipAlertService alerts)
     {
         _scholarships = scholarships;
         _userManager = userManager;
+        _alerts = alerts;
     }
 
-    public async Task<IActionResult> Index()
+    private string BaseUrl() => $"{Request.Scheme}://{Request.Host}";
+
+    public async Task<IActionResult> Index(
+        string? college,
+        decimal? minAmount,
+        int? closing,
+        bool openOnly,
+        string? sort)
     {
+        var filter = new ScholarshipFilter(
+            string.IsNullOrWhiteSpace(college) ? null : college,
+            minAmount,
+            closing is > 0 and <= 365 ? closing : null,
+            openOnly,
+            sort is "amount" or "title" ? sort : null);
+
         var scholarships = await _scholarships.GetListAsync(
-            includeUnpublished: User.IsInRole("Admin"));
+            includeUnpublished: User.IsInRole("Admin"),
+            filter: filter);
+
+        ViewBag.Filter = filter;
+
+        ViewBag.Matches = User.IsInRole("Student")
+            ? await _scholarships.GetMatchesAsync(
+                _userManager.GetUserId(User),
+                scholarships.Select(item => item.ScholarshipId))
+            : new StudentMatches();
 
         var userId = _userManager.GetUserId(User);
 
@@ -114,6 +140,12 @@ public class ScholarshipsController : Controller
 
         await _scholarships.CreateAsync(scholarship, newImage);
 
+        // Students whose profile matches hear about a new open scholarship.
+        if (scholarship.IsPublished)
+        {
+            await _alerts.NotifyMatchingStudentsAsync(scholarship.ScholarshipId, BaseUrl());
+        }
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -165,10 +197,36 @@ public class ScholarshipsController : Controller
             return View(scholarship);
         }
 
+        var wasPublished = (await _scholarships.FindAsync(id))?.IsPublished ?? false;
+
         if (!await _scholarships.UpdateAsync(id, scholarship, newImage, removeImage))
         {
             return NotFound();
         }
+
+        // Publishing a draft is the moment matching students are told.
+        if (!wasPublished && scholarship.IsPublished)
+        {
+            await _alerts.NotifyMatchingStudentsAsync(id, BaseUrl());
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Admin button: send deadline reminders now instead of waiting for the daily check.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> SendReminders([FromServices] IConfiguration configuration)
+    {
+        var sent = await _alerts.SendDeadlineRemindersAsync(
+            DateTime.Today,
+            configuration.GetValue("Reminders:DaysBefore", 3),
+            BaseUrl());
+
+        TempData["Success"] = sent == 0
+            ? "No new reminders were needed. Students are only reminded once per scholarship."
+            : $"Sent {sent} deadline reminder(s) in the app and by email.";
 
         return RedirectToAction(nameof(Index));
     }

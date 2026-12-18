@@ -29,6 +29,15 @@ builder.Services.AddScoped<IScholarshipService, ScholarshipService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IStudentProfileService, StudentProfileService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IEligibilityService, EligibilityService>();
+builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+builder.Services.AddScoped<ISavedScholarshipService, SavedScholarshipService>();
+builder.Services.AddScoped<IStudentDirectoryService, StudentDirectoryService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IMailNotifier, MailNotifier>();
+builder.Services.AddScoped<IScholarshipAlertService, ScholarshipAlertService>();
+builder.Services.AddHostedService<DeadlineReminderWorker>();
 // Uploads go under wwwroot by default. On Azure, set Uploads:Root to a folder that survives
 // redeploys, such as D:\home\data\iskotrack (Windows) or /home/data/iskotrack (Linux).
 builder.Services.AddScoped<IFileStore>(services =>
