@@ -120,6 +120,7 @@ The app runs on Azure App Service with an Azure SQL database. Nothing secret is 
 | `Reminders__Enabled` | `true` (default) | Turns the automatic deadline reminders on or off |
 | `Reminders__DaysBefore` | `3` (default) | How many days before the deadline students are reminded |
 | `App__BaseUrl` | `https://your-site.azurewebsites.net` | Optional. Used for the buttons in emails sent by the automatic reminders |
+| `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | from Google Cloud | Optional. Shows "Sign in with Google" for students who already registered. Needs both. Redirect URI: `https://your-site.azurewebsites.net/signin-google` |
 
 Poster images are stored in the database, so they survive redeploys without any extra setting.
 

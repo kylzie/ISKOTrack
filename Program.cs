@@ -49,6 +49,19 @@ builder.Services.AddScoped<IFileStore>(services =>
         : new LocalFileStore(root);
 });
 
+// "Sign in with Google" for students who are already registered. It only appears when both
+// settings exist: Authentication:Google:ClientId and Authentication:Google:ClientSecret
+// (Azure: Authentication__Google__ClientId / Authentication__Google__ClientSecret).
+if (builder.Configuration["Authentication:Google:ClientId"] is { Length: > 0 } googleId &&
+    builder.Configuration["Authentication:Google:ClientSecret"] is { Length: > 0 } googleSecret)
+{
+    builder.Services.AddAuthentication().AddGoogle(options =>
+    {
+        options.ClientId = googleId;
+        options.ClientSecret = googleSecret;
+    });
+}
+
 // One-time codes for registration and login (sent through the Smtp settings in User Secrets)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IEmailSender, RelayEmailSender>();
