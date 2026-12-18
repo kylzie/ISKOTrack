@@ -1,10 +1,9 @@
 ﻿using System.Globalization;
-using ISKOTrack.Data;
 using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
@@ -26,12 +25,12 @@ public class EligibilityCriteriaController : Controller
         "="
     };
 
-    private readonly ApplicationDbContext _context;
+    private readonly IEligibilityService _criteria;
 
     public EligibilityCriteriaController(
-        ApplicationDbContext context)
+        IEligibilityService criteria)
     {
-        _context = context;
+        _criteria = criteria;
     }
 
     public async Task<IActionResult> Index(int scholarshipId)
@@ -41,10 +40,7 @@ public class EligibilityCriteriaController : Controller
             return BadRequest();
         }
 
-        var scholarship = await _context.Scholarships
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
+        var scholarship = await _criteria.FindScholarshipAsync(scholarshipId);
 
         if (scholarship == null)
         {
@@ -53,14 +49,7 @@ public class EligibilityCriteriaController : Controller
 
         SetScholarshipViewData(scholarship);
 
-        var criteria = await _context.EligibilityCriteria
-            .AsNoTracking()
-            .Where(item =>
-                item.ScholarshipId == scholarshipId)
-            .OrderBy(item => item.Field)
-            .ToListAsync();
-
-        return View(criteria);
+        return View(await _criteria.GetCriteriaAsync(scholarshipId));
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -70,11 +59,7 @@ public class EligibilityCriteriaController : Controller
             return NotFound();
         }
 
-        var criterion = await _context.EligibilityCriteria
-            .AsNoTracking()
-            .Include(item => item.Scholarship)
-            .FirstOrDefaultAsync(item =>
-                item.EligibilityCriteriaId == id);
+        var criterion = await _criteria.FindAsync(id.Value);
 
         if (criterion == null)
         {
@@ -87,10 +72,7 @@ public class EligibilityCriteriaController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(int scholarshipId)
     {
-        var scholarship = await _context.Scholarships
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
+        var scholarship = await _criteria.FindScholarshipAsync(scholarshipId);
 
         if (scholarship == null)
         {
@@ -114,9 +96,7 @@ public class EligibilityCriteriaController : Controller
         [Bind("Field,Operator,RequiredValue,IsStrict")]
         EligibilityCriterion criterion)
     {
-        var scholarship = await _context.Scholarships
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
+        var scholarship = await _criteria.FindScholarshipAsync(scholarshipId);
 
         if (scholarship == null)
         {
@@ -135,8 +115,7 @@ public class EligibilityCriteriaController : Controller
             return View(criterion);
         }
 
-        _context.EligibilityCriteria.Add(criterion);
-        await _context.SaveChangesAsync();
+        await _criteria.AddAsync(criterion);
 
         return RedirectToAction(
             nameof(Index),
@@ -156,11 +135,7 @@ public class EligibilityCriteriaController : Controller
             return NotFound();
         }
 
-        var criterion = await _context.EligibilityCriteria
-            .Include(item => item.Scholarship)
-            .FirstOrDefaultAsync(item =>
-                item.EligibilityCriteriaId == id &&
-                item.ScholarshipId == scholarshipId);
+        var criterion = await _criteria.FindAsync(id.Value, scholarshipId);
 
         if (criterion == null)
         {
@@ -185,22 +160,9 @@ public class EligibilityCriteriaController : Controller
         [Bind("Field,Operator,RequiredValue,IsStrict")]
         EligibilityCriterion criterion)
     {
-        var existingCriterion =
-            await _context.EligibilityCriteria
-                .FirstOrDefaultAsync(item =>
-                    item.EligibilityCriteriaId == id &&
-                    item.ScholarshipId == scholarshipId);
+        var scholarship = await _criteria.FindScholarshipAsync(scholarshipId);
 
-        if (existingCriterion == null)
-        {
-            return NotFound();
-        }
-
-        var scholarship = await _context.Scholarships
-            .FirstOrDefaultAsync(item =>
-                item.ScholarshipId == scholarshipId);
-
-        if (scholarship == null)
+        if (scholarship == null || await _criteria.FindAsync(id, scholarshipId) == null)
         {
             return NotFound();
         }
@@ -219,13 +181,10 @@ public class EligibilityCriteriaController : Controller
             return View(criterion);
         }
 
-        existingCriterion.Field = criterion.Field;
-        existingCriterion.Operator = criterion.Operator;
-        existingCriterion.RequiredValue =
-            criterion.RequiredValue;
-        existingCriterion.IsStrict = criterion.IsStrict;
-
-        await _context.SaveChangesAsync();
+        if (!await _criteria.UpdateAsync(id, scholarshipId, criterion))
+        {
+            return NotFound();
+        }
 
         return RedirectToAction(
             nameof(Index),
@@ -245,11 +204,7 @@ public class EligibilityCriteriaController : Controller
             return NotFound();
         }
 
-        var criterion = await _context.EligibilityCriteria
-            .Include(item => item.Scholarship)
-            .FirstOrDefaultAsync(item =>
-                item.EligibilityCriteriaId == id &&
-                item.ScholarshipId == scholarshipId);
+        var criterion = await _criteria.FindAsync(id.Value, scholarshipId);
 
         if (criterion == null)
         {
@@ -267,20 +222,10 @@ public class EligibilityCriteriaController : Controller
         int id,
         int scholarshipId)
     {
-        var criterion =
-            await _context.EligibilityCriteria
-                .FirstOrDefaultAsync(item =>
-                    item.EligibilityCriteriaId == id &&
-                    item.ScholarshipId == scholarshipId);
-
-        if (criterion == null)
+        if (!await _criteria.DeleteAsync(id, scholarshipId))
         {
             return NotFound();
         }
-
-        _context.EligibilityCriteria.Remove(criterion);
-
-        await _context.SaveChangesAsync();
 
         return RedirectToAction(
             nameof(Index),

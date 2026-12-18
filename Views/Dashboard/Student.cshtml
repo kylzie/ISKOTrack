@@ -29,6 +29,15 @@
     }
 }
 
+@if (Model.VerificationStatus == StudentVerification.Pending)
+{
+    <div class="alert alert-warn" role="status">Your enrollment is waiting for admin verification. You can set up your profile now, and apply once an admin verifies you.</div>
+}
+else if (Model.VerificationStatus == StudentVerification.Rejected)
+{
+    <div class="alert alert-bad" role="alert">Your enrollment could not be verified. Please contact the scholarship office.</div>
+}
+
 <div class="dash-top">
     <section class="card">
         <h2>Welcome back, @Model.FirstName</h2>

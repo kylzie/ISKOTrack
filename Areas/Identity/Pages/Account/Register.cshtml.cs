@@ -200,6 +200,7 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
             var user = new ApplicationUser
             {
                 EmailConfirmed = true,
+                VerificationStatus = StudentVerification.Pending,
                 RegisteredStudentNumber = number,
                 PupWebmail = webmail,
                 FirstName = firstName,

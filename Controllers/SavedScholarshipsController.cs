@@ -1,42 +1,28 @@
-using ISKOTrack.Data;
-using ISKOTrack.Models;
+﻿using ISKOTrack.Models;
+using ISKOTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ISKOTrack.Controllers;
 
 [Authorize(Roles = "Student")]
 public class SavedScholarshipsController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly ISavedScholarshipService _saved;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public SavedScholarshipsController(
-        ApplicationDbContext context,
+        ISavedScholarshipService saved,
         UserManager<ApplicationUser> userManager)
     {
-        _context = context;
+        _saved = saved;
         _userManager = userManager;
     }
 
     public async Task<IActionResult> Index()
     {
-        var userId = CurrentUserId();
-
-        var savedScholarships =
-            await _context.SavedScholarships
-                .AsNoTracking()
-                .Include(saved => saved.Scholarship)
-                .Where(saved =>
-                    saved.UserId == userId &&
-                    saved.Scholarship!.PublicationStatus ==
-                        PublicationStatuses.Active)
-                .OrderByDescending(saved => saved.SavedAtUtc)
-                .ToListAsync();
-
-        return View(savedScholarships);
+        return View(await _saved.GetListAsync(CurrentUserId()));
     }
 
     [HttpPost]
@@ -45,41 +31,12 @@ public class SavedScholarshipsController : Controller
         int scholarshipId,
         string? returnUrl)
     {
-        var scholarshipExists =
-            await _context.Scholarships.AnyAsync(
-                scholarship =>
-                    scholarship.ScholarshipId == scholarshipId &&
-                    scholarship.PublicationStatus ==
-                        PublicationStatuses.Active);
-
-        if (!scholarshipExists)
+        if (!await _saved.SaveAsync(CurrentUserId(), scholarshipId))
         {
             return NotFound();
         }
 
-        var userId = CurrentUserId();
-
-        var alreadySaved =
-            await _context.SavedScholarships.AnyAsync(saved =>
-                saved.UserId == userId &&
-                saved.ScholarshipId == scholarshipId);
-
-        if (!alreadySaved)
-        {
-            _context.SavedScholarships.Add(
-                new SavedScholarship
-                {
-                    UserId = userId,
-                    ScholarshipId = scholarshipId,
-                    SavedAtUtc = DateTime.UtcNow
-                });
-
-            await _context.SaveChangesAsync();
-        }
-
-        return RedirectBack(
-            returnUrl,
-            scholarshipId);
+        return RedirectBack(returnUrl, scholarshipId);
     }
 
     [HttpPost]
@@ -88,25 +45,9 @@ public class SavedScholarshipsController : Controller
         int scholarshipId,
         string? returnUrl)
     {
-        var userId = CurrentUserId();
+        await _saved.UnsaveAsync(CurrentUserId(), scholarshipId);
 
-        var savedScholarship =
-            await _context.SavedScholarships
-                .FirstOrDefaultAsync(saved =>
-                    saved.UserId == userId &&
-                    saved.ScholarshipId == scholarshipId);
-
-        if (savedScholarship != null)
-        {
-            _context.SavedScholarships.Remove(
-                savedScholarship);
-
-            await _context.SaveChangesAsync();
-        }
-
-        return RedirectBack(
-            returnUrl,
-            scholarshipId);
+        return RedirectBack(returnUrl, scholarshipId);
     }
 
     private string CurrentUserId()

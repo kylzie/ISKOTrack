@@ -108,7 +108,7 @@ ul.plain { list-style: none; padding: 0; }
 .search-box { height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--input-line); font-size: 15px; background: #fff; color: var(--ink); width: 100%; }
 
 .card.table-card { padding: 8px 28px 12px; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; padding: 12px 12px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
 td { padding: 14px 12px; border-bottom: 1px solid var(--row-line); color: var(--ink-2); vertical-align: middle; }
@@ -392,7 +392,8 @@ td.remarks { max-width: 280px; color: var(--ink-2); font-size: 14px; }
 .stat .n { font-size: 34px; }
 .stat .s { font-size: 13px; color: var(--muted); }
 .stat-grid.four { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-.dash-cols { align-items: stretch; }
+.dash-cols { align-items: stretch; display: flex; flex-wrap: wrap; gap: 20px; }
+.dash-cols > * { flex: 1 1 340px; min-width: 0; }
 td.empty-row { padding: 22px 0; color: var(--muted); text-align: left; }
 table.maroon-head thead th { background: var(--maroon-800); color: var(--on-dark); padding: 14px 16px; border-bottom: 0; }
 table.maroon-head thead th:first-child { padding-left: 16px; border-radius: 10px 0 0 10px; }
@@ -565,3 +566,52 @@ img.doc-preview { height: auto; max-height: 420px; object-fit: contain; }
 .post-image { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--line, #e5ded8); }
 .post-image.thumb { max-height: 260px; width: auto; }
 .field .post-image { max-height: 220px; width: auto; }
+.sch-filter .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .sch-filter .form-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+
+/* Smoother sign-in: coloured code messages, busy button, soft focus */
+.hint.is-good { color: #1e6b3a; font-weight: 600; }
+.hint.is-bad { color: #a11d2b; font-weight: 600; }
+.btn.is-busy, .btn:disabled { opacity: .7; cursor: progress; }
+.btn { transition: background-color .15s ease, opacity .15s ease, transform .1s ease; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.auth-form .field input { transition: border-color .15s ease, box-shadow .15s ease; }
+.code-row .btn { min-width: 128px; }
+@media (max-width: 480px) { .code-row { flex-wrap: wrap; } .code-row input { flex: 1 1 100%; } .code-row .btn { flex: 1 1 100%; } }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.verify-form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.hint.is-bad { color: #a11d2b; font-weight: 600; }
+input.is-invalid { border-color: #a11d2b !important; }
+
+/* Save star stays top right, level with the agency name; long emails wrap inside their card */
+.sch-card > .row.between { flex-wrap: nowrap; align-items: flex-start; }
+.sch-card > .row.between .provider { flex: 1 1 auto; min-width: 0; padding-top: 2px; }
+.sch-card > .row.between .inline-form { flex: none; margin-left: auto; }
+dl.facts > div { min-width: 0; }
+dl.facts dd { overflow-wrap: anywhere; word-break: break-word; }
+.dash-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.dash-top .card { min-width: 0; }
+@media (max-width: 900px) { .dash-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Students table: tidy verification and enrollment controls */
+.verify-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.verify-cell .verify-form { margin: 0; }
+.verify-cell .btn { min-height: 34px; height: 34px; padding: 0 14px; font-size: 13px; }
+.enroll-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 270px; margin: 0; }
+.enroll-form select { width: 100%; height: 36px; min-height: 36px; padding: 0 8px; font-size: 13px; }
+.enroll-form .btn { width: 100%; height: 36px; min-height: 36px; padding: 0 12px; font-size: 13px; }
+td:has(> .enroll-form), td:has(> .verify-cell) { vertical-align: middle; }
+
+/* Reports: filters on one aligned row, exports grouped on their own row under a divider */
+.report-filters > .row:first-child { align-items: flex-end; }
+.report-filters .report-export { align-self: stretch; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
+.report-filters .export-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.report-filters .report-export .note { margin-left: 8px; flex: 1 1 240px; }
+@media (max-width: 760px) {
+  .report-filters .report-actions { align-self: stretch; }
+  .report-filters .report-actions .btn { flex: 1 1 0; }
+  .report-filters .report-export .btn { flex: 1 1 calc(50% - 8px); }
+  .report-filters .report-export .note { margin-left: 0; }
+}
+.report-filters .field:has(select) { flex: 1 1 200px; max-width: 320px; }
+.verify-cell { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 150px; }

@@ -1,7 +1,6 @@
 @model IEnumerable<ISKOTrack.Models.Scholarship>
 @using Microsoft.AspNetCore.Identity
-@inject UserManager<ApplicationUser> Users
-@inject ISKOTrack.Data.ApplicationDbContext Db
+@using ISKOTrack.Services
 @{
     var isAdmin = User.IsInRole("Admin");
     var signedIn = User.Identity?.IsAuthenticated == true;
@@ -12,27 +11,67 @@
     ViewData["Nav"] = "scholarships";
 
     var today = DateTime.Today;
-    var list = Model.OrderBy(s => s.Deadline.Date < today ? 1 : 0).ThenBy(s => s.Deadline).ToList();
+    var filter = ViewBag.Filter as ScholarshipFilter ?? new ScholarshipFilter();
+    // With a chosen sort (amount or title) keep the order from the server; otherwise show open ones first.
+    var list = filter.Sort is "amount" or "title"
+        ? Model.ToList()
+        : Model.OrderBy(s => s.Deadline.Date < today ? 1 : 0).ThenBy(s => s.Deadline).ToList();
 
     var isStudent = User.IsInRole("Student");
     var savedIds = ViewBag.SavedScholarshipIds as HashSet<int> ?? new HashSet<int>();
     var currentUrl = Context.Request.Path + Context.Request.QueryString;
     var savedVisible = list.Count(item => savedIds.Contains(item.ScholarshipId));
-    var matches = new StudentMatches();
-    if (isStudent)
-    {
-        matches = await EligibilityMatcher.LoadAsync(Db, Users.GetUserId(User), list.Select(item => item.ScholarshipId));
-    }
+    var matches = ViewBag.Matches as StudentMatches ?? new StudentMatches();
 }
 @if (!signedIn)
 {
     <h1 class="page-title">Scholarships</h1>
 }
 
+<form method="get" class="card filters sch-filter" aria-label="Filter scholarships">
+    <div class="form-grid">
+        <label class="field"><span class="lbl">College</span>
+            <select name="college">
+                <option value="">Any college</option>
+                @foreach (var option in FormRules.Colleges)
+                {
+                    <option value="@option.Code" selected="@(option.Code == filter.College)">@option.Code</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span class="lbl">Award of at least (₱)</span>
+            <input type="number" name="minAmount" min="0" step="1000" value="@filter.MinAmount" placeholder="e.g. 10000" />
+        </label>
+        <label class="field"><span class="lbl">Deadline</span>
+            <select name="closing">
+                <option value="">Any time</option>
+                <option value="7" selected="@(filter.ClosingWithinDays == 7)">Closing within 7 days</option>
+                <option value="30" selected="@(filter.ClosingWithinDays == 30)">Closing within 30 days</option>
+                <option value="90" selected="@(filter.ClosingWithinDays == 90)">Closing within 90 days</option>
+            </select>
+        </label>
+        <label class="field"><span class="lbl">Sort by</span>
+            <select name="sort">
+                <option value="deadline" selected="@(filter.Sort is null or "deadline")">Deadline (soonest)</option>
+                <option value="amount" selected="@(filter.Sort == "amount")">Award amount (highest)</option>
+                <option value="title" selected="@(filter.Sort == "title")">Title (A to Z)</option>
+            </select>
+        </label>
+    </div>
+    <div class="row tight">
+        <label class="check"><input type="checkbox" name="openOnly" value="true" checked="@filter.OpenOnly" /> Hide closed scholarships</label>
+        <button type="submit" class="btn small">Apply filters</button>
+        @if (!filter.IsEmpty)
+        {
+            <a class="btn secondary small" asp-action="Index">Clear filters</a>
+        }
+    </div>
+</form>
+
 @if (list.Count == 0)
 {
     <div class="empty-card">
-        <div>@(isAdmin ? "No scholarships yet. Add the first one." : "There are no scholarships posted yet. Check back soon.")</div>
+        <div>@(!filter.IsEmpty ? "No scholarships match these filters." : isAdmin ? "No scholarships yet. Add the first one." : "There are no scholarships posted yet. Check back soon.")</div>
         @if (isAdmin)
         {
             <a class="btn" asp-action="Create">New scholarship</a>
@@ -49,6 +88,9 @@ else
             </label>
             @if (isAdmin)
             {
+                <form asp-action="SendReminders" method="post" class="inline-form">
+                    <button type="submit" class="btn secondary" title="Remind students about scholarships closing soon">Send deadline reminders</button>
+                </form>
                 <a class="btn" asp-action="Create">New scholarship</a>
             }
         </div>

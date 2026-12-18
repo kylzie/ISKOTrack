@@ -35,8 +35,10 @@
             <a class="btn secondary" asp-action="Index">Reset</a>
         </div>
     </div>
-    <div class="row tight report-actions">
+    <div class="row tight report-export">
+        <span class="export-label">Export</span>
         <a class="btn secondary small" asp-action="Export" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-scholarshipId="@Model.ScholarshipId">Download CSV</a>
+        <a class="btn secondary small" asp-action="Export" asp-route-format="xlsx" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-scholarshipId="@Model.ScholarshipId">Download Excel</a>
         <button type="button" class="btn secondary small" onclick="window.print()">Print</button>
         <span class="note">The filters use the date an application was submitted.</span>
     </div>

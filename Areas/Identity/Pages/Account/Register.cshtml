@@ -74,14 +74,15 @@
                         <span asp-validation-for="Input.StudentNumber" class="field-error"></span>
                     </label>
                     <label class="field"><span class="lbl">PUP webmail <span class="req" aria-hidden="true">*</span></span>
-                        <input asp-for="Input.PupWebmail" type="email" autocomplete="off" maxlength="256" aria-required="true" placeholder="name@@iskolarngbayan.pup.edu.ph" />
+                        <input asp-for="Input.PupWebmail" type="email" autocomplete="off" maxlength="256" aria-required="true" placeholder="name@@iskolarngbayan.pup.edu.ph" data-format="webmail" />
+                        <span class="hint" data-format-hint>The webmail must end with @@iskolarngbayan.pup.edu.ph</span>
                         <span asp-validation-for="Input.PupWebmail" class="field-error"></span>
                     </label>
                 </div>
 
                 <label class="field"><span class="lbl">Personal Gmail <span class="req" aria-hidden="true">*</span></span>
-                    <input asp-for="Input.Email" type="email" autocomplete="username" maxlength="256" aria-required="true" placeholder="name@gmail.com" />
-                    <span class="hint">Your PUP webmail is for school records only. Your personal Gmail is used for login, one-time codes and password recovery.</span>
+                    <input asp-for="Input.Email" type="email" autocomplete="username" maxlength="256" aria-required="true" placeholder="name@gmail.com" data-format="gmail" />
+                    <span class="hint" data-format-hint>Your PUP webmail is for school records only. Your personal Gmail is used for login, one-time codes and password recovery.</span>
                     <span asp-validation-for="Input.Email" class="field-error"></span>
                 </label>
 

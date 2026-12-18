@@ -116,6 +116,39 @@ public class NotificationService
         Add(userId, NotificationKinds.Document, title, message, url);
     }
 
+    public Task<List<Notification>> GetInboxAsync(string userId)
+    {
+        return _context.Notifications
+            .AsNoTracking()
+            .Where(item => item.UserId == userId)
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync();
+    }
+
+    // Marks the student's notification as read and returns it, or null when it is not theirs.
+    public async Task<Notification?> OpenAsync(string userId, int id)
+    {
+        var item = await _context.Notifications
+            .FirstOrDefaultAsync(notification =>
+                notification.NotificationId == id && notification.UserId == userId);
+
+        if (item != null && !item.IsRead)
+        {
+            item.IsRead = true;
+            await _context.SaveChangesAsync();
+        }
+
+        return item;
+    }
+
+    public Task MarkAllReadAsync(string userId)
+    {
+        return _context.Notifications
+            .Where(item => item.UserId == userId && !item.IsRead)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsRead, true));
+    }
+
     public Task<int> CountUnreadAsync(string userId)
     {
         return _context.Notifications

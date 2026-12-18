@@ -13,9 +13,13 @@ public class ScholarshipService : IScholarshipService
         _context = context;
     }
 
-    public async Task<List<Scholarship>> GetListAsync(bool includeUnpublished)
+    public async Task<List<Scholarship>> GetListAsync(
+        bool includeUnpublished,
+        ScholarshipFilter? filter = null,
+        DateTime? today = null)
     {
         var query = _context.Scholarships.AsNoTracking();
+        var start = (today ?? DateTime.Today).Date;
 
         if (!includeUnpublished)
         {
@@ -23,9 +27,51 @@ public class ScholarshipService : IScholarshipService
                 item.PublicationStatus == PublicationStatuses.Active);
         }
 
-        return await query
-            .OrderBy(item => item.Deadline)
-            .ToListAsync();
+        if (filter != null)
+        {
+            if (!string.IsNullOrWhiteSpace(filter.College))
+            {
+                var college = filter.College.Trim();
+
+                // A scholarship with no college rule is open to every college.
+                query = query.Where(item =>
+                    !item.EligibilityCriteria.Any(rule => rule.Field == "College")
+                    || item.EligibilityCriteria.Any(rule => rule.Field == "College" && rule.RequiredValue == college));
+            }
+
+            if (filter.MinAmount != null)
+            {
+                query = query.Where(item => item.AwardAmount >= filter.MinAmount);
+            }
+
+            if (filter.OpenOnly)
+            {
+                query = query.Where(item => item.Deadline >= start);
+            }
+
+            if (filter.ClosingWithinDays != null)
+            {
+                var last = start.AddDays(filter.ClosingWithinDays.Value);
+                query = query.Where(item => item.Deadline >= start && item.Deadline <= last);
+            }
+        }
+
+        if (filter?.Sort == "amount")
+        {
+            // Sorted in memory: the list is short, and not every database can sort decimals.
+            var all = await query.ToListAsync();
+
+            return all
+                .OrderByDescending(item => item.AwardAmount ?? 0m)
+                .ThenBy(item => item.Deadline)
+                .ToList();
+        }
+
+        query = filter?.Sort == "title"
+            ? query.OrderBy(item => item.Title)
+            : query.OrderBy(item => item.Deadline);
+
+        return await query.ToListAsync();
     }
 
     public Task<Scholarship?> FindAsync(int id)
@@ -33,6 +79,11 @@ public class ScholarshipService : IScholarshipService
         return _context.Scholarships
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.ScholarshipId == id);
+    }
+
+    public Task<StudentMatches> GetMatchesAsync(string? userId, IEnumerable<int> scholarshipIds)
+    {
+        return EligibilityMatcher.LoadAsync(_context, userId, scholarshipIds);
     }
 
     public async Task<HashSet<int>> GetSavedIdsAsync(string userId)
