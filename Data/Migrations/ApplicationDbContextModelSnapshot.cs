@@ -34,6 +34,9 @@ namespace ISKOTrack.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("ImageId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("PostedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -48,6 +51,8 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("AnnouncementId");
+
+                    b.HasIndex("ImageId");
 
                     b.HasIndex("PostedAtUtc");
 
@@ -376,6 +381,9 @@ namespace ISKOTrack.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("ImageId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("OpensAtUtc")
                         .HasColumnType("datetime2");
 
@@ -397,6 +405,8 @@ namespace ISKOTrack.Data.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.HasKey("ScholarshipId");
+
+                    b.HasIndex("ImageId");
 
                     b.ToTable("Scholarships");
                 });
@@ -476,6 +486,27 @@ namespace ISKOTrack.Data.Migrations
                     b.HasIndex("ScholarshipId");
 
                     b.ToTable("ScholarshipRequirements");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.StoredImage", b =>
+                {
+                    b.Property<int>("StoredImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StoredImageId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("StoredImageId");
+
+                    b.ToTable("StoredImages");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.StudentProfile", b =>
@@ -689,11 +720,17 @@ namespace ISKOTrack.Data.Migrations
 
             modelBuilder.Entity("ISKOTrack.Models.Announcement", b =>
                 {
+                    b.HasOne("ISKOTrack.Models.StoredImage", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageId");
+
                     b.HasOne("ISKOTrack.Models.ApplicationUser", "PostedByUser")
                         .WithMany()
                         .HasForeignKey("PostedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Image");
 
                     b.Navigation("PostedByUser");
                 });
@@ -775,6 +812,15 @@ namespace ISKOTrack.Data.Migrations
                     b.Navigation("Scholarship");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ISKOTrack.Models.Scholarship", b =>
+                {
+                    b.HasOne("ISKOTrack.Models.StoredImage", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageId");
+
+                    b.Navigation("Image");
                 });
 
             modelBuilder.Entity("ISKOTrack.Models.ScholarshipApplication", b =>

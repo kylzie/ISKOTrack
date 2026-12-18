@@ -561,3 +561,7 @@ img.doc-preview { height: auto; max-height: 420px; object-fit: contain; }
 .code-row { display: flex; gap: 8px; align-items: stretch; }
 .code-row input { flex: 1; min-width: 0; }
 .code-row .btn { height: 46px; white-space: nowrap; }
+
+.post-image { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--line, #e5ded8); }
+.post-image.thumb { max-height: 260px; width: auto; }
+.field .post-image { max-height: 220px; width: auto; }

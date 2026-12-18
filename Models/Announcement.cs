@@ -29,5 +29,12 @@ public class Announcement
 
     [BindNever]
     [ValidateNever]
+    public int? ImageId { get; set; }
+
+    [ValidateNever]
+    public StoredImage? Image { get; set; }
+
+    [BindNever]
+    [ValidateNever]
     public DateTime PostedAtUtc { get; set; } = DateTime.UtcNow;
 }

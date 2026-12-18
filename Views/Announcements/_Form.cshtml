@@ -15,3 +15,4 @@
               data-val-required="Write the announcement text."></textarea>
     <span asp-validation-for="Body" class="field-error"></span>
 </label>
+<partial name="_ImageField" model='Model?.ImageId == null ? null : Url.Action("Image", "Announcements", new { id = Model.AnnouncementId })' />

@@ -1,0 +1,14 @@
+@* Optional poster picture. Model: the current image URL (empty when none). *@
+@model string?
+<div class="field">
+    <span class="lbl">Image (optional)</span>
+    @if (!string.IsNullOrEmpty(Model))
+    {
+        <img class="post-image" src="@Model" alt="Current image" />
+        <label class="check"><input type="checkbox" name="removeImage" value="true" /> Remove this image</label>
+        <span class="hint">Choose a file below to replace it.</span>
+    }
+    <input type="file" name="image" accept="image/png,image/jpeg,image/webp" />
+    <span class="hint">PNG, JPG or WebP, up to 2 MB. Use it for a poster or info graphic.</span>
+    @Html.ValidationMessage("image", new { @class = "field-error" })
+</div>
