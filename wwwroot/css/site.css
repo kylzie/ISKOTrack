@@ -592,3 +592,26 @@ dl.facts dd { overflow-wrap: anywhere; word-break: break-word; }
 .dash-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .dash-top .card { min-width: 0; }
 @media (max-width: 900px) { .dash-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Students table: tidy verification and enrollment controls */
+.verify-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.verify-cell .verify-form { margin: 0; }
+.verify-cell .btn { min-height: 34px; height: 34px; padding: 0 14px; font-size: 13px; }
+.enroll-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 270px; margin: 0; }
+.enroll-form select { width: 100%; height: 36px; min-height: 36px; padding: 0 8px; font-size: 13px; }
+.enroll-form .btn { width: 100%; height: 36px; min-height: 36px; padding: 0 12px; font-size: 13px; }
+td:has(> .enroll-form), td:has(> .verify-cell) { vertical-align: middle; }
+
+/* Reports: filters on one aligned row, exports grouped on their own row under a divider */
+.report-filters > .row:first-child { align-items: flex-end; }
+.report-filters .report-export { align-self: stretch; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
+.report-filters .export-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.report-filters .report-export .note { margin-left: 8px; flex: 1 1 240px; }
+@media (max-width: 760px) {
+  .report-filters .report-actions { align-self: stretch; }
+  .report-filters .report-actions .btn { flex: 1 1 0; }
+  .report-filters .report-export .btn { flex: 1 1 calc(50% - 8px); }
+  .report-filters .report-export .note { margin-left: 0; }
+}
+.report-filters .field:has(select) { flex: 1 1 200px; max-width: 320px; }
+.verify-cell { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 150px; }

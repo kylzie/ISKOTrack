@@ -66,6 +66,7 @@ else
                                     var verified = row.VerificationStatus == StudentVerification.Verified;
                                     var rejected = row.VerificationStatus == StudentVerification.Rejected;
                                 }
+                                <div class="verify-cell">
                                 <span class="chip @(verified ? "chip-good" : rejected ? "chip-bad" : "chip-warn")">@row.VerificationStatus</span>
                                 <form asp-controller="Students" asp-action="SetVerification" method="post" class="verify-form">
                                     @Html.AntiForgeryToken()
@@ -79,6 +80,7 @@ else
                                         <button type="submit" name="status" value="Rejected" class="btn secondary small">Reject</button>
                                     }
                                 </form>
+                                </div>
                             </td>
                             <td>
                                 @if (row.HasProfile)
@@ -115,29 +117,29 @@ else
                             <td>
                                 @if (row.HasProfile && row.StudentProfileId.HasValue)
                                 {
-                                    <form asp-controller="Students" asp-action="UpdateEnrollmentStatus" method="post" style="display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center;">
+                                    <form asp-controller="Students" asp-action="UpdateEnrollmentStatus" method="post" class="enroll-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="studentProfileId" value="@row.StudentProfileId.Value" />
 
-                                        <select name="status" class="input" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                                        <select name="status" class="input">
                                             <option value="Enrolled" selected="@(row.EnrollmentStatus == "Enrolled")">Enrolled</option>
                                             <option value="LOA" selected="@(row.EnrollmentStatus == "LOA")">LOA</option>
                                             <option value="Not Enrolled" selected="@(row.EnrollmentStatus == "Not Enrolled")">Not Enrolled</option>
                                         </select>
 
-                                        <select name="schoolYear" class="input" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                                        <select name="schoolYear" class="input">
                                             <option value="2025-2026" selected="@(row.EnrolledSchoolYear == "2025-2026")">2025-2026</option>
                                             <option value="2026-2027" selected="@(row.EnrolledSchoolYear == "2026-2027" || string.IsNullOrEmpty(row.EnrolledSchoolYear))">2026-2027</option>
                                             <option value="2027-2028" selected="@(row.EnrolledSchoolYear == "2027-2028")">2027-2028</option>
                                         </select>
 
-                                        <select name="semester" class="input" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                                        <select name="semester" class="input">
                                             <option value="1st Semester" selected="@(row.EnrolledSemester == "1st Semester" || string.IsNullOrEmpty(row.EnrolledSemester))">1st Sem</option>
                                             <option value="2nd Semester" selected="@(row.EnrolledSemester == "2nd Semester")">2nd Sem</option>
                                             <option value="Summer" selected="@(row.EnrolledSemester == "Summer")">Summer</option>
                                         </select>
 
-                                        <button type="submit" class="btn btn-primary" style="padding: 0.25rem 0.6rem; font-size: 0.85rem;">Save</button>
+                                        <button type="submit" class="btn small">Save</button>
                                     </form>
                                 }
                                 else
