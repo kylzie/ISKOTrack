@@ -103,7 +103,7 @@ public class ValidationTests
         var input = new RegisterModel.InputModel {
             FirstName = first, MiddleName = middle, LastName = last, Email = "ana@gmail.com",
             PupWebmail = "ana@iskolarngbayan.pup.edu.ph", StudentNumber = "2025-12345-MN-0",
-            Password = "Example1!", ConfirmPassword = "Example1!"
+            Password = "Example1!", ConfirmPassword = "Example1!", AgreeToPrivacy = true
         };
 
         var actual = IsValid(input);
@@ -118,7 +118,7 @@ public class ValidationTests
         var input = new RegisterModel.InputModel {
             FirstName = new string('A', 50), LastName = new string('B', lastLength),
             Email = "ana@gmail.com",
-            PupWebmail = "ana@iskolarngbayan.pup.edu.ph", StudentNumber = "2025-12345-MN-0", Password = "Example1!", ConfirmPassword = "Example1!"
+            PupWebmail = "ana@iskolarngbayan.pup.edu.ph", StudentNumber = "2025-12345-MN-0", Password = "Example1!", ConfirmPassword = "Example1!", AgreeToPrivacy = true
         };
 
         var actual = IsValid(input);

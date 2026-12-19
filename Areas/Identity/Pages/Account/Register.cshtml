@@ -98,6 +98,12 @@
                 </div>
                 <p class="note">Use 8 to 100 characters with uppercase and lowercase letters, a number and a symbol.</p>
 
+                <label class="check" style="align-items: flex-start;">
+                    <input asp-for="Input.AgreeToPrivacy" required aria-required="true" style="margin-top: 2px;" />
+                    <span>I have read the <a asp-controller="Home" asp-action="Privacy" asp-area="" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600;">Privacy Notice</a> and agree that ISKOTrack may collect and use my personal information, including my GWA and income bracket, for scholarship matching and review, as allowed by the Data Privacy Act of 2012.</span>
+                </label>
+                <span asp-validation-for="Input.AgreeToPrivacy" class="field-error"></span>
+
                 <partial name="_Code" model='@("registration")' />
 
                 <button id="registerSubmit" type="submit" class="btn block">Create account</button>

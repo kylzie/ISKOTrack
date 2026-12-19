@@ -149,8 +149,29 @@
 
         .line {
             flex: 1;
+            min-width: 0;
+            border: none;
             border-bottom: 1px solid #222;
-            min-height: 16px;
+            min-height: 18px;
+            padding: 0 4px;
+            font: inherit;
+            background: #fbf8f4;
+        }
+
+            .line:focus {
+                outline: none;
+                background: #fff3e6;
+                border-bottom: 2px solid #6b0f1a;
+            }
+
+        .yn .opt {
+            font-weight: bold;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        @@media print {
+            .line { background: transparent; }
         }
 
         .yn {
@@ -202,7 +223,7 @@
 </head>
 <body>
     <div class="toolbar">
-        <span class="toolbar-note">Tip: Click <strong>Print / Save as PDF</strong>, then choose <em>Save as PDF</em> as your destination.</span>
+        <span class="toolbar-note">Type your answers directly into the form, then click <strong>Print / Save as PDF</strong> and choose <em>Save as PDF</em>. Upload the saved PDF in ISKOTrack.</span>
         <button type="button" class="btn-print" onclick="window.print()">Print / Save as PDF</button>
     </div>
 
@@ -218,10 +239,10 @@
 
         <div class="top-grid">
             <div class="top-fields">
-                <div class="field-row"><div class="field"><label>Academic Year:</label><div class="line"></div></div></div>
-                <div class="field-row"><div class="field"><label>Application Date:</label><div class="line"></div></div></div>
-                <div class="field-row"><div class="field"><label>College / Department:</label><div class="line"></div></div></div>
-                <div class="field-row"><div class="field"><label>Course &amp; Year Level:</label><div class="line"></div></div></div>
+                <div class="field-row"><div class="field"><label for="f-AcademicYear">Academic Year:</label><input id="f-AcademicYear" name="AcademicYear" class="line" type="text" autocomplete="off" /></div></div>
+                <div class="field-row"><div class="field"><label for="f-ApplicationDate">Application Date:</label><input id="f-ApplicationDate" name="ApplicationDate" class="line" type="text" autocomplete="off" /></div></div>
+                <div class="field-row"><div class="field"><label for="f-CollegeDepartment">College / Department:</label><input id="f-CollegeDepartment" name="CollegeDepartment" class="line" type="text" autocomplete="off" /></div></div>
+                <div class="field-row"><div class="field"><label for="f-CourseandYearLevel">Course &amp; Year Level:</label><input id="f-CourseandYearLevel" name="CourseandYearLevel" class="line" type="text" autocomplete="off" /></div></div>
             </div>
             <div class="photo-box">
                 <strong>PASTE 2x2<br />ID PHOTO<br />HERE</strong>
@@ -231,54 +252,54 @@
 
         <div class="section-bar">Student Academic Details</div>
         <div class="field-row">
-            <div class="field"><label>PUP Student Number:</label><div class="line"></div></div>
-            <div class="field"><label>Campus / Branch:</label><div class="line"></div></div>
+            <div class="field"><label for="f-PUPStudentNumber">PUP Student Number:</label><input id="f-PUPStudentNumber" name="PUPStudentNumber" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label for="f-CampusBranch">Campus / Branch:</label><input id="f-CampusBranch" name="CampusBranch" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>General Weighted Average (GWA):</label><div class="line"></div></div>
-            <div class="field"><label>Units Enrolled:</label><div class="line"></div></div>
+            <div class="field"><label for="f-GeneralWeightedAverageGWA">General Weighted Average (GWA):</label><input id="f-GeneralWeightedAverageGWA" name="GeneralWeightedAverageGWA" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label for="f-UnitsEnrolled">Units Enrolled:</label><input id="f-UnitsEnrolled" name="UnitsEnrolled" class="line" type="text" autocomplete="off" /></div>
         </div>
 
         <div class="section-bar">Applicant Details</div>
         <div class="field-row">
-            <div class="field"><label>Applicant Full Name:</label><div class="line"></div></div>
+            <div class="field"><label for="f-ApplicantFullName">Applicant Full Name:</label><input id="f-ApplicantFullName" name="ApplicantFullName" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Mother's Maiden Name:</label><div class="line"></div></div>
+            <div class="field"><label for="f-MothersMaidenName">Mother's Maiden Name:</label><input id="f-MothersMaidenName" name="MothersMaidenName" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Date of Birth (MM/DD/YYYY):</label><div class="line"></div></div>
-            <div class="field"><label>Resident of Metro Manila:</label><span class="yn">[ ] YES &nbsp; [ ] NO</span></div>
+            <div class="field"><label for="f-DateofBirthMMDDYYYY">Date of Birth (MM/DD/YYYY):</label><input id="f-DateofBirthMMDDYYYY" name="DateofBirthMMDDYYYY" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label>Resident of Metro Manila:</label><span class="yn"><label class="opt"><input type="radio" name="ResidentofMetroManila" value="Yes" /> YES</label> <label class="opt"><input type="radio" name="ResidentofMetroManila" value="No" /> NO</label></span></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Scholarship Category:</label><div class="line"></div></div>
+            <div class="field"><label for="f-ScholarshipCategory">Scholarship Category:</label><input id="f-ScholarshipCategory" name="ScholarshipCategory" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Gender:</label><div class="line"></div></div>
-            <div class="field"><label>PWD / Solo Parent:</label><span class="yn">[ ] YES &nbsp; [ ] NO</span></div>
+            <div class="field"><label for="f-Gender">Gender:</label><input id="f-Gender" name="Gender" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label>PWD / Solo Parent:</label><span class="yn"><label class="opt"><input type="radio" name="PWDSoloParent" value="Yes" /> YES</label> <label class="opt"><input type="radio" name="PWDSoloParent" value="No" /> NO</label></span></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Is Applicant Employed:</label><span class="yn">[ ] YES &nbsp; [ ] NO</span></div>
-            <div class="field"><label>Civil Status:</label><div class="line"></div></div>
+            <div class="field"><label>Is Applicant Employed:</label><span class="yn"><label class="opt"><input type="radio" name="IsApplicantEmployed" value="Yes" /> YES</label> <label class="opt"><input type="radio" name="IsApplicantEmployed" value="No" /> NO</label></span></div>
+            <div class="field"><label for="f-CivilStatus">Civil Status:</label><input id="f-CivilStatus" name="CivilStatus" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Applicant's Annual Income (PHP):</label><div class="line"></div></div>
-            <div class="field"><label>Total Family Annual Income (PHP):</label><div class="line"></div></div>
+            <div class="field"><label for="f-ApplicantsAnnualIncomePHP">Applicant's Annual Income (PHP):</label><input id="f-ApplicantsAnnualIncomePHP" name="ApplicantsAnnualIncomePHP" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label for="f-TotalFamilyAnnualIncomePHP">Total Family Annual Income (PHP):</label><input id="f-TotalFamilyAnnualIncomePHP" name="TotalFamilyAnnualIncomePHP" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Home Address:</label><div class="line"></div></div>
+            <div class="field"><label for="f-HomeAddress">Home Address:</label><input id="f-HomeAddress" name="HomeAddress" class="line" type="text" autocomplete="off" /></div>
         </div>
 
         <div class="section-bar">Student Prequalifying Details</div>
         <div class="field-row">
-            <div class="field"><label>Last Attended School / Senior High School:</label><div class="line"></div></div>
+            <div class="field"><label for="f-LastAttendedSchoolSeniorHighSchool">Last Attended School / Senior High School:</label><input id="f-LastAttendedSchoolSeniorHighSchool" name="LastAttendedSchoolSeniorHighSchool" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Track / Strand Passed:</label><div class="line"></div></div>
+            <div class="field"><label for="f-TrackStrandPassed">Track / Strand Passed:</label><input id="f-TrackStrandPassed" name="TrackStrandPassed" class="line" type="text" autocomplete="off" /></div>
         </div>
         <div class="field-row">
-            <div class="field"><label>Year Graduated:</label><div class="line"></div></div>
-            <div class="field"><label>General Average / Marks:</label><div class="line"></div></div>
+            <div class="field"><label for="f-YearGraduated">Year Graduated:</label><input id="f-YearGraduated" name="YearGraduated" class="line" type="text" autocomplete="off" /></div>
+            <div class="field"><label for="f-GeneralAverageMarks">General Average / Marks:</label><input id="f-GeneralAverageMarks" name="GeneralAverageMarks" class="line" type="text" autocomplete="off" /></div>
         </div>
 
         <div class="cert-text">
@@ -286,8 +307,8 @@
         </div>
 
         <div class="footer-sign">
-            <div class="sign-box">Applicant's Signature Over Printed Name</div>
-            <div class="sign-box">Date Signed</div>
+            <div style="width:44%;"><input class="line" name="PrintedName" aria-label="Printed name" style="width:100%;text-align:center;border-bottom:none;" /><div class="sign-box" style="width:100%;">Applicant's Signature Over Printed Name</div></div>
+            <div style="width:44%;"><input class="line" name="DateSigned" aria-label="Date signed" style="width:100%;text-align:center;border-bottom:none;" /><div class="sign-box" style="width:100%;">Date Signed</div></div>
         </div>
     </div>
 </body>
