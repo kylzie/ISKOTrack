@@ -109,6 +109,10 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
                 ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
 
+            // Data Privacy Act (RA 10173): the student must agree before any data is saved.
+            [Display(Name = "Privacy consent")]
+            public bool AgreeToPrivacy { get; set; }
+
             public IEnumerable<ValidationResult> Validate(ValidationContext context)
             {
                 var names = new[] { nameof(FirstName), nameof(MiddleName), nameof(LastName) };
@@ -127,6 +131,10 @@ namespace ISKOTrack.Areas.Identity.Pages.Account
                 if (fullName.Length > 100)
                     yield return new ValidationResult(
                         "Full name cannot exceed 100 characters, including spaces.", new[] { nameof(LastName) });
+
+                if (!AgreeToPrivacy)
+                    yield return new ValidationResult(
+                        "Please agree to the Privacy Notice to create your account.", new[] { nameof(AgreeToPrivacy) });
 
                 if (!Password.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
                     yield return new ValidationResult("Include a symbol in your password.", new[] { nameof(Password) });

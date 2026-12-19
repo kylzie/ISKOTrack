@@ -125,7 +125,7 @@ public class FormTests
         ["Input.StudentNumber"] = "2025-12345-mn-0", ["Input.PupWebmail"] = PupEmail,
         ["Input.FirstName"] = "Ana", ["Input.LastName"] = "Cruz",
         ["Input.Email"] = StudentEmail, ["Code"] = inbox.Code, ["Input.Password"] = password,
-        ["Input.ConfirmPassword"] = password
+        ["Input.ConfirmPassword"] = password, ["Input.AgreeToPrivacy"] = "true"
     };
 
     }
@@ -317,6 +317,7 @@ public class FormTests
     [TestCase("Input.Email", PupEmail)]
     [TestCase("Input.Email", "bad-address")]
     [TestCase("Input.ConfirmPassword", "Different1!")]
+    [TestCase("Input.AgreeToPrivacy", "false")]
     [TestCase("Input.LastName", "Cruz4")]
     public async Task RejectInvalidRegistration(string key, string value)
     {
